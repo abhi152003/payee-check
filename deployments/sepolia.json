@@ -1,0 +1,22 @@
+{
+  "chainId": 11155111,
+  "names": {
+    "vendor": null,
+    "billing": null,
+    "payer": null
+  },
+  "resolvers": {
+    "vendor": null,
+    "billing": null
+  },
+  "erc8004": {
+    "registry": null,
+    "agentId": null
+  },
+  "tokens": {
+    "usdc": null
+  },
+  "contracts": {
+    "settlement": null
+  }
+}

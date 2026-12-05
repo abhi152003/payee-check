@@ -1,0 +1,15 @@
+{
+  "name": "@payee-check/payer-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@payee-check/config": "workspace:*",
+    "@payee-check/ens": "workspace:*"
+  }
+}

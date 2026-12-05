@@ -1,0 +1,14 @@
+{
+  "name": "@payee-check/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@payee-check/config": "workspace:*",
+    "@payee-check/ens": "workspace:*"
+  }
+}
