@@ -7,7 +7,9 @@
     "demo": "tsx src/demo.ts",
     "typecheck": "tsc -p .",
     "setup-names": "tsx src/setup-names.ts",
-    "check-names": "tsx src/check-names.ts"
+    "check-names": "tsx src/check-names.ts",
+    "grant-roles": "tsx src/grant-roles.ts",
+    "check-scoped-rights": "tsx src/check-scoped-rights.ts"
   },
   "dependencies": {
     "@payee-check/config": "workspace:*",
