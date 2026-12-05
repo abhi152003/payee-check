@@ -3,15 +3,15 @@ import { resolve } from "node:path";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
-import { loadConfig, requireEnv, type Env } from "@payee-check/config";
+import type { EnsContext } from "@payee-check/ens";
+import { loadConfig, requireEnv, rpcUrlFor, type Env } from "@payee-check/config";
 
 const envFile = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const { env, deployment } = loadConfig();
 
-// Public Sepolia RPC when SEPOLIA_RPC_URL isn't set; fine for setup, slow under load.
-export const rpcUrl = env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+export const rpcUrl = rpcUrlFor(env);
 
 export const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
 
@@ -23,3 +23,6 @@ export function walletFor(key: KeyName) {
 }
 
 export const explorerTx = (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`;
+
+/** EnsContext for @payee-check/ens reads, sharing this client. */
+export const ensCtx = { client: publicClient, universalResolver: deployment.ens.universalResolver } as EnsContext;

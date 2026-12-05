@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dnsEncode, parentName } from "./index.js";
+import { dnsEncode, parentName } from "./name.js";
 
 describe("dnsEncode", () => {
   it("matches the vector used in the Solidity tests", () => {

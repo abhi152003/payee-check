@@ -9,17 +9,17 @@
 import { type Address, type Hex, parseEventLogs } from "viem";
 import { normalize } from "viem/ens";
 import { required, saveDeployment } from "@payee-check/config";
-import { agentRegistrationKey, encodePaymentPreference } from "@payee-check/ens";
-import { deployment, env, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { resolverAbi, setDataCall, setTextCall } from "./lib/resolver.js";
 import {
-  SEPOLIA_IDENTITY_REGISTRY,
-  SEPOLIA_USDC,
+  agentRegistrationKey,
+  encodePaymentPreference,
   getEnsData,
   identityRegistryAbi,
   registrationFile,
   toDataUri,
-} from "./lib/agent.js";
+} from "@payee-check/ens";
+import { deployment, ensCtx, env, explorerTx, publicClient, walletFor } from "./lib/chain.js";
+import { resolverAbi, setDataCall, setTextCall } from "./lib/resolver.js";
+import { SEPOLIA_IDENTITY_REGISTRY, SEPOLIA_USDC } from "./lib/agent.js";
 
 const treasurer = walletFor("TREASURER_PRIVATE_KEY");
 const d = structuredClone(deployment);
@@ -67,7 +67,14 @@ async function main() {
   // 2. Registration file pointing back at billing.<vendor>, stored on chain as a data URI
   const mcpEndpoint =
     (await publicClient.getEnsText({ name: normalize(billing), key: "agent-endpoint[mcp]", universalResolverAddress: ur })) ?? "";
-  const uri = toDataUri(registrationFile({ ensName: billing, agentId, chainId: d.chainId, registry, mcpEndpoint }));
+  const uri = toDataUri(
+    registrationFile({
+      ensName: billing,
+      description: `Billing agent for ${vendor}. Issues invoices; cannot change where the vendor is paid.`,
+      claim: { chainId: d.chainId, registry, agentId },
+      mcpEndpoint,
+    }),
+  );
   const current = await publicClient.readContract({ address: registry, abi: identityRegistryAbi, functionName: "tokenURI", args: [agentId] });
   if (current === uri) console.log("agentURI: up to date");
   else await send("set agentURI", { address: registry, abi: identityRegistryAbi, functionName: "setAgentURI", args: [agentId, uri] } as never);
@@ -89,7 +96,7 @@ async function main() {
     { chainId: d.chainId, token: d.tokens.usdc as Address },
     { chainId: d.chainId, token: null },
   ]);
-  const currentPref = await getEnsData(vendor, "payment-preference").catch(() => "0x" as Hex);
+  const currentPref = (await getEnsData(ensCtx, vendor, "payment-preference")) ?? "0x";
   if (currentPref.toLowerCase() === pref.toLowerCase()) console.log("payment-preference: up to date");
   else
     await send("set payment-preference", {

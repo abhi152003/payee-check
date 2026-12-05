@@ -33,3 +33,8 @@ export function requireEnv<K extends keyof Env>(env: Env, key: K): NonNullable<E
   }
   return value as NonNullable<Env[K]>;
 }
+
+/** Public Sepolia endpoint used when SEPOLIA_RPC_URL isn't set; fine for reads, slow under load. */
+export const PUBLIC_SEPOLIA_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+
+export const rpcUrlFor = (env: Env) => env.SEPOLIA_RPC_URL ?? PUBLIC_SEPOLIA_RPC;

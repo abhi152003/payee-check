@@ -25,9 +25,29 @@ Needs Node 22+, pnpm and Foundry.
 cp .env.example .env   # fill in RPC URL and four test keys
 pnpm install
 cd contracts && forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts && cd ..
-pnpm test
+pnpm test              # offline unit tests
 pnpm test:contracts
+pnpm test:int          # reads our real Sepolia names
 ```
+
+## ENS library
+
+`packages/ens` holds every ENS read the apps make. The functions take an
+`EnsContext` (a viem client and the Universal Resolver address) and return
+plain objects.
+
+- `resolveVendor(ctx, name)`: payout address, decoded `payment-preference`
+  (`null` when none is published) and resolver
+- `resolveAgent(ctx, name, claims)`: `agent-context`, `agent-endpoint[mcp]`,
+  and whether each given ERC-8004 entry is attested. ENSIP-25 keys can't be
+  listed, so the caller supplies the entries to check
+- `verifyAgent(ctx, name, claim)`: `{ ok: true }` only if the ENS name and the
+  ERC-8004 entry point at each other, otherwise `{ ok: false, reason }`
+- `pickPayment(preference, balances)`: the first listed asset the payer can pay with
+
+A missing name or record throws `EnsError` with code `NO_RESOLVER`,
+`MISSING_RECORD` or `MALFORMED_RECORD`. The library never falls back to a
+default value.
 
 ## Sepolia setup
 

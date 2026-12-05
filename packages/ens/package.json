@@ -7,10 +7,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "test": "vitest run --exclude \"**/*.int.test.ts\"",
+    "typecheck": "tsc -p .",
+    "test:int": "vitest run int.test"
   },
   "dependencies": {
-    "viem": "^2.58.8"
+    "viem": "^2.58.8",
+    "@payee-check/config": "workspace:*"
   }
 }
