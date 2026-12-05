@@ -6,6 +6,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {PayeeSettlement} from "src/PayeeSettlement.sol";
 import {EnsAddrReader, IEnsV2Registry} from "src/lib/EnsAddrReader.sol";
 import {DeployPayeeSettlement} from "script/DeployPayeeSettlement.s.sol";
+import {ISwapRouter02} from "src/interfaces/ISwapRouter02.sol";
 
 interface IPermissionedResolver {
     function setAddress(bytes calldata name, uint256 coinType, bytes calldata addressBytes) external;
@@ -18,6 +19,8 @@ contract PayeeSettlementForkTest is Test {
 
     PayeeSettlement internal s_settlement;
     IERC20 internal s_usdc;
+    IERC20 internal s_weth;
+    uint24 internal s_fee;
     IPermissionedResolver internal s_vendorResolver;
     address internal s_treasurer;
     address internal s_payer;
@@ -30,7 +33,10 @@ contract PayeeSettlementForkTest is Test {
         IEnsV2Registry root = IEnsV2Registry(vm.parseJsonAddress(json, ".ens.rootRegistry"));
         s_usdc = IERC20(vm.parseJsonAddress(json, ".tokens.usdc"));
         s_vendorResolver = IPermissionedResolver(vm.parseJsonAddress(json, ".resolvers.vendor"));
-        s_settlement = new DeployPayeeSettlement().deploy(root);
+        s_weth = IERC20(vm.parseJsonAddress(json, ".tokens.weth"));
+        s_fee = uint24(vm.parseJsonUint(json, ".uniswap.fee"));
+        ISwapRouter02 router = ISwapRouter02(vm.parseJsonAddress(json, ".uniswap.swapRouter02"));
+        s_settlement = new DeployPayeeSettlement().deploy(root, router);
         s_treasurer = s_settlement.currentRecipient(VENDOR);
 
         s_payer = makeAddr("payer");
@@ -38,6 +44,7 @@ contract PayeeSettlementForkTest is Test {
         deal(address(s_usdc), s_payer, 1_000e6);
         vm.startPrank(s_payer);
         s_usdc.approve(address(s_settlement), type(uint256).max);
+        s_weth.approve(address(s_settlement), type(uint256).max);
         s_settlement.setApprover(s_approver);
         vm.stopPrank();
     }
@@ -140,5 +147,40 @@ contract PayeeSettlementForkTest is Test {
         _expectNoMovement(
             a, sig, abi.encodeWithSelector(PayeeSettlement.PayeeSettlement__NoRecord.selector, VENDOR, reason)
         );
+    }
+
+    function _swap(bytes32 id, uint256 maxIn) internal view returns (PayeeSettlement.SwapApproval memory s) {
+        s = PayeeSettlement.SwapApproval({
+            payment: _approval(VENDOR, id), tokenIn: address(s_weth), maxAmountIn: maxIn, fee: s_fee
+        });
+    }
+
+    function _signSwap(PayeeSettlement.SwapApproval memory s) internal view returns (bytes memory sig) {
+        (uint8 v, bytes32 r, bytes32 ss) = vm.sign(s_approverKey, s_settlement.swapApprovalDigest(s));
+        sig = abi.encodePacked(r, ss, v);
+    }
+
+    function test_Fork_SwapPaysUsdcFromWeth() public {
+        deal(address(s_weth), s_payer, 1 ether);
+        PayeeSettlement.SwapApproval memory s = _swap("inv-swap", 0.01 ether);
+        uint256 before = s_usdc.balanceOf(s_treasurer);
+        s_settlement.settleWithSwap(s, _signSwap(s));
+        assertEq(s_usdc.balanceOf(s_treasurer), before + AMOUNT);
+        assertEq(s_usdc.balanceOf(s_payer), 1_000e6);
+        assertLt(s_weth.balanceOf(s_payer), 1 ether);
+        assertGt(s_weth.balanceOf(s_payer), 1 ether - 0.01 ether);
+        assertEq(s_weth.balanceOf(address(s_settlement)), 0);
+        assertTrue(s_settlement.s_paid(s_payer, "inv-swap"));
+    }
+
+    function test_Fork_SwapRevertsWhenMaxInTooLow() public {
+        deal(address(s_weth), s_payer, 1 ether);
+        PayeeSettlement.SwapApproval memory s = _swap("inv-swap", 1);
+        bytes memory sig = _signSwap(s);
+        uint256 before = s_usdc.balanceOf(s_treasurer);
+        vm.expectRevert();
+        s_settlement.settleWithSwap(s, sig);
+        assertEq(s_usdc.balanceOf(s_treasurer), before);
+        assertEq(s_weth.balanceOf(s_payer), 1 ether);
     }
 }

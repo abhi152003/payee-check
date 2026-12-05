@@ -130,8 +130,30 @@ Options: `--yes` skips the prompt, `--dry-run` stops before signing,
 `PAYER_PRIVATE_KEY` and `APPROVER_PRIVATE_KEY` in `.env`, and the vendor agent
 running at the endpoint ENS points to.
 
-INV-001 settled on Sepolia:
+INV-001 settled on Sepolia against the first settlement contract:
 [0xb857f1b9…](https://sepolia.etherscan.io/tx/0xb857f1b91114ece367fd99c64179b77ce39b47ebfe2cb4de5444348cc0c5f1f7).
+
+### Paying with WETH through Uniswap
+
+The payer can hold WETH and still pay a USDC invoice. The vendor receives
+the token its `payment-preference` names, at the address its ENS name
+resolves to; the payer only spends WETH.
+
+```bash
+pnpm --filter @payee-check/scripts wrap-eth 0.001                                     # wraps ETH into WETH for the payer key
+pnpm --filter @payee-check/payer-agent pay billing.payeecheck-vendor.eth INV-001 --pay-with weth
+```
+
+The payer agent quotes Uniswap v3 QuoterV2 at every fee tier, takes the
+cheapest pool, and caps the input at the quote plus `--slippage-bps`
+(default 100, so 1%). The approver signs a `SwapApproval` that covers the
+invoice and the swap terms, and `settleWithSwap` delivers the exact invoice
+amount to the vendor through SwapRouter02, then refunds the unused input.
+
+INV-001 paid this way on Sepolia:
+[0x268a6b8d…](https://sepolia.etherscan.io/tx/0x268a6b8d11d719cc04c6b12bf9bc18a326ffdeb68f049157e71a54ba9415d5d3).
+The vendor received 2.5 USDC; the payer spent 0.0000534 WETH and got the
+0.00000053 WETH buffer back.
 
 Refusals print a code and a reason, for example:
 
@@ -223,8 +245,11 @@ address the payer's approver signed for. If the address record changed after
 approval, the payment reverts and no funds move. Full behaviour is in
 [docs/design-notes.md](docs/design-notes.md).
 
-- Sepolia: `0xDf81b725F0022990490B5dDe8EA2D4Af6aD57b58`, verified on
-  [Sourcify](https://sourcify.dev/#/lookup/0xDf81b725F0022990490B5dDe8EA2D4Af6aD57b58)
+- Sepolia: `0xCd19a6ED57422851F03BA5e7A7B63704A9bAEB7f`, verified on
+  [Sourcify](https://sourcify.dev/#/lookup/0xCd19a6ED57422851F03BA5e7A7B63704A9bAEB7f).
+  It adds `settleWithSwap`. The first deployment,
+  `0xDf81b725F0022990490B5dDe8EA2D4Af6aD57b58`, had `settle` only; earlier
+  demo runs link to it
 - Not audited. Get an audit before any mainnet deployment
 
 ```bash

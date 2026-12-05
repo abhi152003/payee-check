@@ -23,7 +23,7 @@ export async function POST(req: Request): Promise<Response> {
     const typedData = approvalTypedData(approval, deployment.chainId, settlement);
     const signed = await signApproval({ typedData } as never, {
       address: approver.address,
-      signTypedData: (td) => approver.signTypedData(td),
+      signTypedData: (td) => approver.signTypedData(td as never),
     });
     const r = await submit({ approval, settlement }, signed, { client: publicClient as never, payer: wallet as never });
     const steps = [...funding, ...r.steps];

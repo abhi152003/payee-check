@@ -37,7 +37,15 @@ export const deploymentSchema = z.object({
   }),
   tokens: z.object({
     usdc: slot(address),
+    weth: slot(address).default(null),
   }),
+  uniswap: z
+    .object({
+      swapRouter02: slot(address),
+      quoterV2: slot(address),
+      fee: slot(z.number().int().positive()),
+    })
+    .default({ swapRouter02: null, quoterV2: null, fee: null }),
   contracts: z.object({
     settlement: slot(address),
     settlementFromBlock: slot(z.number().int().nonnegative()),

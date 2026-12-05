@@ -25,3 +25,24 @@ PayeeSettlement::settle
                 └── it should emit Settled
 
 Every revert leaves payer and recipient balances unchanged.
+
+PayeeSettlement::settleWithSwap
+├── when tokenIn is the invoice token
+│   └── it should revert with SameToken
+└── when tokenIn differs
+    ├── it should run every settle check above against the SwapApproval digest
+    ├── given the signature is for the plain Approval
+    │   └── it should revert with BadSignature
+    ├── given tokenIn, maxAmountIn or fee differ from what was signed
+    │   └── it should revert with BadSignature
+    ├── given the invoice was already paid through settle
+    │   └── it should revert with AlreadyPaid
+    ├── given the pool needs more than maxAmountIn
+    │   └── it should revert in the router and move nothing
+    ├── given the recipient receives less than amount
+    │   └── it should revert with ShortDelivery
+    └── given the swap delivers amount to the recipient
+        ├── it should mark the invoice paid
+        ├── it should refund unused tokenIn to the payer
+        ├── it should leave no tokenIn or router allowance in the contract
+        └── it should emit Settled and SwappedIn

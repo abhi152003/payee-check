@@ -55,6 +55,34 @@ mainnet deployment. Security contact: the repository's issue tracker.
   `currentRecipient`, so the library's reverts can be caught and wrapped.
 - Errors use the `PayeeSettlement__` prefix (Cyfrin style).
 
+#### settleWithSwap
+
+- The approver signs a `SwapApproval`, a nested EIP-712 struct:
+  `SwapApproval(Approval payment,address tokenIn,uint256 maxAmountIn,uint24 fee)`
+  followed by the `Approval` type. A signature for a plain `Approval` can't be
+  replayed as a swap, and changing `tokenIn`, `maxAmountIn` or the pool fee
+  breaks the signature.
+- It runs the same checks as `settle` through a shared `_authorise`, against
+  the swap digest, and uses the same `s_paid` ledger. An invoice paid one way
+  can't be paid the other way.
+- Flow: mark paid, emit `Settled`, pull `maxAmountIn` of `tokenIn` from the
+  payer, approve the router for exactly that, call SwapRouter02
+  `exactOutputSingle` with `recipient` set to the approved recipient and
+  `amountOut` set to the invoice amount, check the recipient's balance went up
+  by at least the amount (`ShortDelivery` otherwise), reset the router
+  allowance to zero, emit `SwappedIn`, refund the unused input.
+- The output goes straight from the pool to the vendor; the contract never
+  holds the invoice token. It holds `tokenIn` only inside the call.
+- `tokenIn` equal to the invoice token reverts with `SameToken`; that payment
+  should use `settle`.
+- SwapRouter02's `exactOutputSingle` takes no deadline. The approval's
+  `expiry` bounds when the swap can run, and `maxAmountIn` bounds the price.
+- The router address is an immutable constructor argument, read from
+  `deployments/<chain>.json` (`uniswap.swapRouter02`).
+- Tests: unit tests use `MockSwapRouter` (fixed rate, optional short
+  delivery); the fork test swaps real WETH for USDC through the Sepolia
+  router and checks the vendor gets exactly the amount.
+
 ### Compiler
 
 solc 0.8.34. Versions 0.8.28 to 0.8.33 have a high-severity transient-storage
@@ -62,8 +90,9 @@ bug, and ReentrancyGuardTransient uses transient storage.
 
 ### Tests
 
-- `PayeeSettlement.tree` lists every path through `settle`. The unit and fuzz
-  tests in `PayeeSettlement.t.sol` follow it, using a mock ENS tree
+- `PayeeSettlement.tree` lists every path through `settle` and
+  `settleWithSwap`. The unit and fuzz tests in `PayeeSettlement.t.sol` and
+  `PayeeSettlementSwap.t.sol` follow it, using a mock ENS tree
   (`test/mocks/MockEns.sol`).
 - `PayeeSettlement.invariant.t.sol` drives random settlements, address
   changes and time jumps, and checks four invariants:
@@ -73,7 +102,9 @@ bug, and ReentrancyGuardTransient uses transient storage.
   - an invoice is paid at most once per payer;
   - tokens are conserved.
 - The fork tests in `EnsAddrReader.t.sol` and `PayeeSettlementFork.t.sol` run
-  against Sepolia, using `SEPOLIA_RPC_URL` or the public node.
+  against Sepolia, using `SEPOLIA_RPC_URL` or the public node (unset the
+  variable if it is blank in `.env`). The fork suite includes a real
+  WETH-to-USDC swap through the Sepolia SwapRouter02.
 - `EnsAddrProbe` and `ProbeEnsAddr.s.sol` are the PER-180 spike. They emit
   `Resolved` so the gas cost of an on-chain read shows in a real transaction.
 
@@ -138,6 +169,16 @@ are written to `deployments/<chain>.json` as they land.
 - Port: `VENDOR_AGENT_PORT`, default 3402.
 
 ## Payer agent (`apps/payer-agent`)
+
+- `--pay-with weth` asks `prepare()` for a swap. `uniswapQuoter` calls
+  QuoterV2 `quoteExactOutputSingle` through `eth_call` at fee tiers 100, 500,
+  3000 and 10000 and keeps the cheapest quote. No pool quoting means
+  `SWAP_QUOTE_FAILED`; there are no fallback or mocked quotes.
+- The cap is the quote plus the slippage in basis points, rounded up. The
+  balance check runs against the input token and that cap, not the invoice
+  token, so a payer with no USDC can still pay.
+- `Prepared.typedData` is the `SwapApproval` in swap mode; `submit()`
+  approves the input token for the cap and calls `settleWithSwap`.
 
 The flow is split so the web app (PER-189) can show the approval between the
 two halves.

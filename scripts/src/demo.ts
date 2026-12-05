@@ -60,7 +60,7 @@ const payerKey = walletFor("PAYER_PRIVATE_KEY");
 const FUND = 14_875_000n;
 let funder: { wallet: typeof treasurer; label: string } = { wallet: treasurer, label: "treasurer" };
 const expectedPayout = treasurer.account.address;
-const signer = { address: approver.address, signTypedData: (td: Prepared["typedData"]) => approver.signTypedData(td) };
+const signer = { address: approver.address, signTypedData: (td: Prepared["typedData"]) => approver.signTypedData(td as never) };
 const deps = chainDeps(ensCtx, settlement);
 
 const usdcOf = (a: Address) =>

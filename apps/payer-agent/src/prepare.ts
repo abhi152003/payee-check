@@ -16,7 +16,16 @@ import {
 } from "@payee-check/ens";
 import { type Invoice, type InvoiceFetcher, fetchInvoiceOverMcp } from "./invoice.js";
 import { PayerRefusal } from "./refusal.js";
-import { type Approval, approvalTypedData, settlementAbi } from "./settlement.js";
+import {
+  type Approval,
+  type SwapTerms,
+  approvalTypedData,
+  settlementAbi,
+  swapApprovalTypedData,
+} from "./settlement.js";
+import { type SwapQuoter, uniswapQuoter, withSlippage } from "./swap.js";
+
+export type PayWith = { token: Address; symbol: string; decimals: number; slippageBps?: number };
 
 export type Conflict = { field: string; invoiceSays: string; using: string; note: string };
 
@@ -29,7 +38,9 @@ export type Prepared = {
   vendor: Vendor;
   conflicts: Conflict[];
   approval: Approval;
-  typedData: ReturnType<typeof approvalTypedData>;
+  swap: SwapTerms | null;
+  payWith: PayWith | null;
+  typedData: ReturnType<typeof approvalTypedData> | ReturnType<typeof swapApprovalTypedData>;
   settlement: Address;
   chainId: number;
 };
@@ -41,11 +52,13 @@ export type PrepareDeps = {
   fetchInvoice: InvoiceFetcher;
   balanceOf: (token: Address, owner: Address) => Promise<bigint>;
   isPaid: (payer: Address, invoiceId: `0x${string}`) => Promise<boolean>;
+  quoteSwap?: SwapQuoter;
   now: () => number;
 };
 
-export function chainDeps(ctx: EnsContext, settlement: Address): PrepareDeps {
+export function chainDeps(ctx: EnsContext, settlement: Address, quoter?: Address | null): PrepareDeps {
   return {
+    ...(quoter ? { quoteSwap: uniswapQuoter(ctx.client as never, quoter) } : {}),
     resolveAgent: (n) => resolveAgent(ctx, n),
     verifyAgent: (n, c) => verifyAgent(ctx, n, c),
     resolveVendor: (n) => resolveVendor(ctx, n),
@@ -77,6 +90,7 @@ export async function prepare(
     settlement: Address;
     chainId: number;
     expirySeconds?: number;
+    payWith?: PayWith;
   },
 ): Promise<Prepared> {
   const billingName = normalize(opts.billingName);
@@ -153,17 +167,39 @@ export async function prepare(
       );
     }
   }
-  const balance = await deps.balanceOf(token, opts.payer);
-  const pick = pickPayment(
-    vendor.paymentPreference ?? [{ chainId: opts.chainId, token }],
-    [{ chainId: opts.chainId, token, balance }],
-    () => amount,
-  );
-  if (!pick) {
-    throw new PayerRefusal(
-      "INSUFFICIENT_BALANCE",
-      `payer holds ${formatUnits(balance, invoice.token.decimals)} ${invoice.token.symbol}; invoice needs ${formatUnits(amount, invoice.token.decimals)}`,
+  const payWith = opts.payWith ?? null;
+  let swap: SwapTerms | null = null;
+  if (payWith && !isAddressEqual(payWith.token, token)) {
+    if (!deps.quoteSwap) throw new PayerRefusal("SWAP_QUOTE_FAILED", "no Uniswap quoter is configured for this chain");
+    const quote = await deps.quoteSwap(payWith.token, token, amount);
+    if (!quote) {
+      throw new PayerRefusal(
+        "SWAP_QUOTE_FAILED",
+        `no Uniswap v3 pool quoted ${formatUnits(amount, invoice.token.decimals)} ${invoice.token.symbol} for ${payWith.symbol}`,
+      );
+    }
+    const maxAmountIn = withSlippage(quote.quotedIn, payWith.slippageBps ?? 100);
+    const held = await deps.balanceOf(payWith.token, opts.payer);
+    if (held < maxAmountIn) {
+      throw new PayerRefusal(
+        "INSUFFICIENT_BALANCE",
+        `payer holds ${formatUnits(held, payWith.decimals)} ${payWith.symbol}; the swap needs up to ${formatUnits(maxAmountIn, payWith.decimals)}`,
+      );
+    }
+    swap = { tokenIn: payWith.token, maxAmountIn, fee: quote.fee, quotedIn: quote.quotedIn };
+  } else {
+    const balance = await deps.balanceOf(token, opts.payer);
+    const pick = pickPayment(
+      vendor.paymentPreference ?? [{ chainId: opts.chainId, token }],
+      [{ chainId: opts.chainId, token, balance }],
+      () => amount,
     );
+    if (!pick) {
+      throw new PayerRefusal(
+        "INSUFFICIENT_BALANCE",
+        `payer holds ${formatUnits(balance, invoice.token.decimals)} ${invoice.token.symbol}; invoice needs ${formatUnits(amount, invoice.token.decimals)}`,
+      );
+    }
   }
 
   const invoiceKey = keccak256(toHex(invoice.id));
@@ -190,7 +226,11 @@ export async function prepare(
     vendor,
     conflicts,
     approval,
-    typedData: approvalTypedData(approval, opts.chainId, opts.settlement),
+    swap,
+    payWith: swap ? payWith : null,
+    typedData: swap
+      ? swapApprovalTypedData(approval, swap, opts.chainId, opts.settlement)
+      : approvalTypedData(approval, opts.chainId, opts.settlement),
     settlement: opts.settlement,
     chainId: opts.chainId,
   };

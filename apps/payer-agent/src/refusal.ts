@@ -10,6 +10,7 @@ export type RefusalCode =
   | "TOKEN_NOT_ACCEPTED"
   | "INSUFFICIENT_BALANCE"
   | "ALREADY_PAID"
+  | "SWAP_QUOTE_FAILED"
   | "ENS_RECORD";
 
 export class PayerRefusal extends Error {

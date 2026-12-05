@@ -14,7 +14,8 @@ import { signApproval, submit } from "./submit.js";
 const envFile = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-const usage = "usage: pay <billing name> <invoice id> [--yes] [--dry-run] [--expiry-minutes N]";
+const usage =
+  "usage: pay <billing name> <invoice id> [--yes] [--dry-run] [--expiry-minutes N] [--pay-with weth] [--slippage-bps N]";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -22,6 +23,8 @@ const { values, positionals } = parseArgs({
     yes: { type: "boolean", default: false },
     "dry-run": { type: "boolean", default: false },
     "expiry-minutes": { type: "string", default: "60" },
+    "pay-with": { type: "string" },
+    "slippage-bps": { type: "string", default: "100" },
   },
 });
 const [command, billingName, invoiceId] = positionals;
@@ -37,6 +40,19 @@ const approverAccount = privateKeyToAccount(required(env.APPROVER_PRIVATE_KEY, "
 const settlement = required(deployment.contracts.settlement, "contracts.settlement");
 const ctx = ensContextFromConfig(env, deployment);
 const claim = billingAgentClaim(deployment);
+const payWithName = values["pay-with"]?.toLowerCase();
+if (payWithName !== undefined && payWithName !== "weth") {
+  console.error(`--pay-with supports weth only; got ${values["pay-with"]}`);
+  process.exit(2);
+}
+const payWith = payWithName
+  ? {
+      token: required(deployment.tokens.weth, "tokens.weth"),
+      symbol: "WETH",
+      decimals: 18,
+      slippageBps: Number(values["slippage-bps"]),
+    }
+  : undefined;
 if (!claim) {
   console.error("deployments file has no erc8004 registry and agentId for the billing agent");
   process.exit(2);
@@ -53,6 +69,13 @@ function show(p: Prepared) {
     ["recipient", `${a.recipient} (from ENS addr of ${p.vendorName})`],
     ["amount", `${human} (${a.amount} base units)`],
     ["token", a.token],
+    ...(p.swap && p.payWith
+      ? ([
+          ["pay with", `${p.payWith.symbol} ${p.swap.tokenIn}, Uniswap v3 exact output, ${p.swap.fee / 10_000}% pool`],
+          ["quoted in", `${formatUnits(p.swap.quotedIn, p.payWith.decimals)} ${p.payWith.symbol}`],
+          ["max in", `${formatUnits(p.swap.maxAmountIn, p.payWith.decimals)} ${p.payWith.symbol} (unused input is refunded)`],
+        ] as [string, string][])
+      : []),
     ["invoiceId", a.invoiceId],
     ["vendorName", a.vendorName],
     ["expiry", `${a.expiry} (${new Date(Number(a.expiry) * 1000).toISOString()})`],
@@ -80,7 +103,7 @@ async function confirm(): Promise<boolean> {
 }
 
 try {
-  const prepared = await prepare(chainDeps(ctx, settlement), {
+  const prepared = await prepare(chainDeps(ctx, settlement, deployment.uniswap.quoterV2), {
     billingName,
     invoiceId,
     claim,
@@ -88,6 +111,7 @@ try {
     settlement,
     chainId: deployment.chainId,
     expirySeconds: Number(values["expiry-minutes"]) * 60,
+    payWith,
   });
   show(prepared);
 
@@ -102,7 +126,7 @@ try {
 
   const signed = await signApproval(prepared, {
     address: approverAccount.address,
-    signTypedData: (td) => approverAccount.signTypedData(td),
+    signTypedData: (td) => approverAccount.signTypedData(td as never),
   });
   const result = await submit(prepared, signed, {
     client: ctx.client as never,

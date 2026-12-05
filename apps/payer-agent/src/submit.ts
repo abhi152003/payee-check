@@ -9,7 +9,7 @@ import {
   isAddressEqual,
 } from "viem";
 import type { Prepared } from "./prepare.js";
-import { settlementAbi } from "./settlement.js";
+import { type SwapTerms, settlementAbi, toSwapApproval } from "./settlement.js";
 
 const SYNC_TRIES = 8;
 const SYNC_DELAY_MS = 2500;
@@ -28,13 +28,16 @@ export async function signApproval(prepared: Prepared, approver: Signer): Promis
 }
 
 export async function submit(
-  prepared: Pick<Prepared, "approval" | "settlement">,
+  prepared: Pick<Prepared, "approval" | "settlement"> & { swap?: SwapTerms | null },
   signed: SignedApproval,
   opts: { client: PublicClient; payer: WalletClient & { account: { address: Address } } },
 ): Promise<SubmitResult> {
   const { client, payer } = opts;
   const { approver, signature } = signed;
   const { approval, settlement } = prepared;
+  const swap = prepared.swap ?? null;
+  const spendToken = swap ? swap.tokenIn : approval.token;
+  const spendAmount = swap ? swap.maxAmountIn : approval.amount;
   const steps: { label: string; txHash: Hex }[] = [];
   const send = async (
     label: string,
@@ -51,7 +54,7 @@ export async function submit(
     client.readContract({ address: settlement, abi: settlementAbi, functionName: "s_approverOf", args: [approval.payer] });
   const allowanceOf = () =>
     client.readContract({
-      address: approval.token,
+      address: spendToken,
       abi: erc20Abi,
       functionName: "allowance",
       args: [approval.payer, settlement],
@@ -65,23 +68,31 @@ export async function submit(
     );
   }
 
-  if ((await allowanceOf()) < approval.amount) {
+  if ((await allowanceOf()) < spendAmount) {
     await send(
-      "approve token",
-      { address: approval.token, abi: erc20Abi, functionName: "approve", args: [settlement, approval.amount] } as never,
-      async () => (await allowanceOf()) >= approval.amount,
+      swap ? "approve swap input" : "approve token",
+      { address: spendToken, abi: erc20Abi, functionName: "approve", args: [settlement, spendAmount] } as never,
+      async () => (await allowanceOf()) >= spendAmount,
     );
   }
 
   for (let attempt = 1; ; attempt++) {
     try {
-      const { request } = await client.simulateContract({
-        account: payer.account,
-        address: settlement,
-        abi: settlementAbi,
-        functionName: "settle",
-        args: [approval, signature],
-      });
+      const { request } = swap
+        ? await client.simulateContract({
+            account: payer.account,
+            address: settlement,
+            abi: settlementAbi,
+            functionName: "settleWithSwap",
+            args: [toSwapApproval(approval, swap), signature],
+          })
+        : await client.simulateContract({
+            account: payer.account,
+            address: settlement,
+            abi: settlementAbi,
+            functionName: "settle",
+            args: [approval, signature],
+          });
       const hash = await payer.writeContract(request as never);
       const receipt = await client.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") return { ok: false, error: "reverted", args: [hash], steps };

@@ -180,4 +180,59 @@ describe("prepare", () => {
     const { d } = deps({ isPaid: async (payer: Address) => payer === PAYER });
     expect((await refusal(prepare(d, opts))).code).toBe("ALREADY_PAID");
   });
+
+  describe("paying with another token through Uniswap", () => {
+    const WETH = getAddress("0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14");
+    const payWith = { token: WETH, symbol: "WETH", decimals: 18 };
+    const balances = (weth: bigint, usdc = 0n) => async (token: Address) => (token === WETH ? weth : usdc);
+
+    it("quotes the swap, caps input at quote plus 1% and signs a SwapApproval", async () => {
+      const asked: [Address, Address, bigint][] = [];
+      const { d } = deps({
+        balanceOf: balances(10n ** 18n),
+        quoteSwap: async (tokenIn, tokenOut, amountOut) => {
+          asked.push([tokenIn, tokenOut, amountOut]);
+          return { quotedIn: 53_480_009_327_991n, fee: 500 };
+        },
+      });
+      const p = await prepare(d, { ...opts, payWith });
+      expect(asked).toEqual([[WETH, USDC, 2_500_000n]]);
+      expect(p.swap).toEqual({ tokenIn: WETH, maxAmountIn: 54_014_809_421_271n, fee: 500, quotedIn: 53_480_009_327_991n });
+      expect(p.approval.recipient).toBe(PAYOUT);
+      expect(p.approval.token).toBe(USDC);
+      expect(p.typedData.primaryType).toBe("SwapApproval");
+      expect(p.typedData.message).toMatchObject({ tokenIn: WETH, maxAmountIn: 54_014_809_421_271n, fee: 500 });
+    });
+
+    it("doesn't need the invoice token when paying with another one", async () => {
+      const { d } = deps({ balanceOf: balances(10n ** 18n, 0n), quoteSwap: async () => ({ quotedIn: 1n, fee: 500 }) });
+      expect((await prepare(d, { ...opts, payWith })).swap?.tokenIn).toBe(WETH);
+    });
+
+    it("refuses when no pool quotes the pair", async () => {
+      const { d } = deps({ balanceOf: balances(10n ** 18n), quoteSwap: async () => null });
+      const e = await refusal(prepare(d, { ...opts, payWith }));
+      expect(e.code).toBe("SWAP_QUOTE_FAILED");
+      expect(e.message).toContain("2.5 USDC for WETH");
+    });
+
+    it("refuses when no quoter is configured", async () => {
+      const { d } = deps({ balanceOf: balances(10n ** 18n) });
+      expect((await refusal(prepare(d, { ...opts, payWith }))).code).toBe("SWAP_QUOTE_FAILED");
+    });
+
+    it("refuses when the payer can't cover the capped input", async () => {
+      const { d } = deps({ balanceOf: balances(100n), quoteSwap: async () => ({ quotedIn: 100n, fee: 500 }) });
+      const e = await refusal(prepare(d, { ...opts, payWith }));
+      expect(e.code).toBe("INSUFFICIENT_BALANCE");
+      expect(e.message).toContain("swap needs up to");
+    });
+
+    it("pays directly when the chosen token is the invoice token", async () => {
+      const { d } = deps();
+      const p = await prepare(d, { ...opts, payWith: { token: USDC, symbol: "USDC", decimals: 6 } });
+      expect(p.swap).toBeNull();
+      expect(p.typedData.primaryType).toBe("Approval");
+    });
+  });
 });

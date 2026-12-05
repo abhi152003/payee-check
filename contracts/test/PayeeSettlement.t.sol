@@ -7,6 +7,7 @@ import {PayeeSettlement} from "src/PayeeSettlement.sol";
 import {EnsAddrReader, IEnsV2Registry} from "src/lib/EnsAddrReader.sol";
 import {DeployPayeeSettlement} from "script/DeployPayeeSettlement.s.sol";
 import {MockRegistry, MockResolver} from "test/mocks/MockEns.sol";
+import {MockSwapRouter} from "test/mocks/MockSwapRouter.sol";
 
 abstract contract SettlementBase is Test {
     bytes internal constant VENDOR = hex"0676656e646f720365746800";
@@ -17,6 +18,7 @@ abstract contract SettlementBase is Test {
     ERC20Mock internal s_token;
     MockRegistry internal s_root;
     MockResolver internal s_resolver;
+    MockSwapRouter internal s_router;
     address internal s_payer;
     uint256 internal s_payerKey;
     address internal s_approver;
@@ -36,7 +38,8 @@ abstract contract SettlementBase is Test {
         s_vendorNode = EnsAddrReader.namehash(VENDOR);
         s_resolver.setAddr(s_vendorNode, s_vendorAddr);
 
-        s_settlement = new DeployPayeeSettlement().deploy(s_root);
+        s_router = new MockSwapRouter();
+        s_settlement = new DeployPayeeSettlement().deploy(s_root, s_router);
         s_token = new ERC20Mock();
         s_token.mint(s_payer, FUNDS);
         vm.startPrank(s_payer);
@@ -128,7 +131,9 @@ contract PayeeSettlementTest is SettlementBase {
         key = bound(key, 1, 115792089237316195423570985008687907852837564279074904382605163141518161494336);
         vm.assume(key != s_approverKey);
         PayeeSettlement.Approval memory a = _approval("inv", 1e6);
-        _expectNoMovement(a, _sign(key, a), abi.encodeWithSelector(PayeeSettlement.PayeeSettlement__BadSignature.selector));
+        _expectNoMovement(
+            a, _sign(key, a), abi.encodeWithSelector(PayeeSettlement.PayeeSettlement__BadSignature.selector)
+        );
     }
 
     function test_RevertWhen_PayerSignsAfterSettingAnApprover() public {

@@ -15,7 +15,8 @@
     "rotate-endpoint": "tsx src/rotate-endpoint.ts",
     "try-redirect": "tsx src/try-redirect.ts",
     "check-vendor-agent": "tsx src/check-vendor-agent.ts",
-    "fund-payer": "tsx src/fund-payer.ts"
+    "fund-payer": "tsx src/fund-payer.ts",
+    "wrap-eth": "tsx src/wrap-eth.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
