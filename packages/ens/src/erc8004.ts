@@ -1,6 +1,3 @@
-// ERC-8004 Identity Registry pieces and the ENSIP-25 two-way check, as pure
-// functions. https://eips.ethereum.org/EIPS/eip-8004
-
 import { type Address, isAddressEqual, parseAbi } from "viem";
 import { normalize } from "viem/ens";
 
@@ -13,7 +10,6 @@ export const identityRegistryAbi = parseAbi([
   "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
 ]);
 
-/** An agent's claimed registry entry, e.g. from an invoice or deployment config. */
 export type AgentClaim = { chainId: number; registry: Address; agentId: bigint };
 
 export type RegistrationFile = {
@@ -44,7 +40,6 @@ export function registrationFile(opts: {
   };
 }
 
-/** `eip155:<chainId>:<registry>`, ERC-8004's agentRegistry string. */
 export const agentRegistryId = (c: Pick<AgentClaim, "chainId" | "registry">) => `eip155:${c.chainId}:${c.registry}`;
 
 const DATA_PREFIX = "data:application/json;base64,";
@@ -56,11 +51,6 @@ export function toDataUri(file: RegistrationFile): string {
   return DATA_PREFIX + btoa(bin);
 }
 
-/**
- * Reads a registration file from an agentURI. Supports on-chain base64 data URIs
- * and https. Returns a reason string instead of throwing so verification can
- * report it.
- */
 export async function loadRegistrationFile(
   uri: string,
   fetchImpl: typeof fetch = fetch,
@@ -83,12 +73,6 @@ export async function loadRegistrationFile(
 
 export type Verification = { ok: true } | { ok: false; reason: string };
 
-/**
- * The verification rules, given everything already read from chain.
- * - ENS side (ENSIP-25): the name carries a non-empty agent-registration record for the claim
- * - Registry side (ERC-8004): the entry exists, its file has an ENS service naming
- *   this name, and if it lists registrations, one of them is this claim
- */
 export function checkAgentLink(input: {
   name: string;
   claim: AgentClaim;

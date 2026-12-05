@@ -24,5 +24,4 @@ export function walletFor(key: KeyName) {
 
 export const explorerTx = (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`;
 
-/** EnsContext for @payee-check/ens reads, sharing this client. */
 export const ensCtx = { client: publicClient, universalResolver: deployment.ens.universalResolver } as EnsContext;

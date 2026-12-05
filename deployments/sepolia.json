@@ -31,6 +31,6 @@
     "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
   },
   "contracts": {
-    "settlement": null
+    "settlement": "0xDf81b725F0022990490B5dDe8EA2D4Af6aD57b58"
   }
 }

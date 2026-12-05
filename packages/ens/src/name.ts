@@ -1,10 +1,5 @@
 import { normalize } from "viem/ens";
 
-
-/**
- * DNS wire-format encoding (`billing.vendor.eth` -> 0x0762696c6c696e67...00).
- * ENSv2 PermissionedResolver setters and `resolve()` take names in this form.
- */
 export function dnsEncode(name: string): `0x${string}` {
   const labels = normalize(name).split(".");
   const bytes: number[] = [];
@@ -17,7 +12,6 @@ export function dnsEncode(name: string): `0x${string}` {
   return `0x${bytes.map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** `billing.vendor.eth` -> `vendor.eth`. Throws for a top-level name. */
 export function parentName(name: string): string {
   const normalised = normalize(name);
   const dot = normalised.indexOf(".");

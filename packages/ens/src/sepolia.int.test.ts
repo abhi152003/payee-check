@@ -1,6 +1,3 @@
-// Integration tests against our real Sepolia names. Network required.
-//   pnpm --filter @payee-check/ens test:int
-
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "@payee-check/config";
 import { billingAgentClaim, ensContextFromConfig } from "./context.js";

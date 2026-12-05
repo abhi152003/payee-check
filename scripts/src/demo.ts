@@ -1,4 +1,3 @@
-// Runs the five demo cases against Sepolia. Built in PER-188.
 import { loadConfig } from "@payee-check/config";
 
 const { deployment } = loadConfig();

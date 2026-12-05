@@ -1,29 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-/// Minimal slice of the ENSv2 IRegistry interface.
 interface IEnsV2Registry {
     function getSubregistry(string calldata label) external view returns (IEnsV2Registry);
     function getResolver(string calldata label) external view returns (address);
 }
 
-/// ENSIP-10 extended resolver. ENSv2 PermissionedResolver only answers through
-/// `resolve`; it has no plain `addr(bytes32)` getter.
 interface IExtendedResolver {
     function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory);
 }
 
-/// Resolves an ENSv2 name's ETH address (coin type 60) entirely on-chain.
-///
-/// Walks the registry tree from the root, keeps the deepest resolver found
-/// (longest-suffix match, same rule as UniversalResolverV2.findResolver), then
-/// asks that resolver for `addr(node)` through `resolve(name, data)`.
-///
-/// Reverts instead of returning zero, so a caller can never pay address(0):
-/// - `NoResolver`: no resolver anywhere on the path
-/// - `ResolveFailed`: the resolver reverted, including an OffchainLookup
-///   (contracts can't follow CCIP-Read, so off-chain records are refused)
-/// - `NoAddress`: the record is empty
 library EnsAddrReader {
     error InvalidDnsName();
     error NoResolver(bytes name);
@@ -46,7 +32,6 @@ library EnsAddrReader {
         return a;
     }
 
-    /// Returns the deepest resolver on the path and how many labels deep it was found.
     function findResolver(IEnsV2Registry root, bytes memory dnsName)
         internal
         view
@@ -54,7 +39,6 @@ library EnsAddrReader {
     {
         string[] memory labels = splitLabels(dnsName);
         IEnsV2Registry registry = root;
-        // labels[0] is the leaf, labels[n-1] the TLD. Walk TLD -> leaf.
         for (uint256 i = labels.length; i > 0; i--) {
             string memory label = labels[i - 1];
             address r = registry.getResolver(label);

@@ -8,7 +8,6 @@ const slot = <T extends z.ZodTypeAny>(t: T) => t.nullable();
 
 export const deploymentSchema = z.object({
   chainId: z.number().int().positive(),
-  // ENSv2 protocol contracts, from docs.ens.domains/learn/deployments
   ens: z.object({
     rootRegistry: address,
     universalResolver: address,
@@ -24,7 +23,6 @@ export const deploymentSchema = z.object({
     billing: z.string().min(1),
     payer: z.string().min(1),
   }),
-  // Filled in by scripts/setup-names
   resolvers: z.object({
     vendor: slot(address),
     billing: slot(address),
@@ -51,11 +49,6 @@ export function parseDeployment(json: unknown): Deployment {
   return deploymentSchema.parse(json);
 }
 
-/**
- * Returns a value that setup has filled in, or throws naming the missing slot.
- * Use this instead of falling back to a default: an empty slot means a setup
- * step hasn't run yet.
- */
 export function required<T>(value: T | null | undefined, slotName: string): T {
   if (value === null || value === undefined) {
     throw new Error(`deployment slot "${slotName}" is empty; run the setup step that fills it`);

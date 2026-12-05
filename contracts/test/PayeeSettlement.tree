@@ -1,0 +1,27 @@
+PayeeSettlement::settle
+├── when the approval has expired
+│   └── it should revert with Expired
+└── when the approval has not expired
+    ├── given the invoice is already paid by this payer
+    │   └── it should revert with AlreadyPaid
+    └── given the invoice is not paid
+        ├── when the signature is not from the payer's approver
+        │   ├── given the payer set an approver and the payer signed
+        │   │   └── it should revert with BadSignature
+        │   ├── given any field differs from what was signed
+        │   │   └── it should revert with BadSignature
+        │   └── given another key signed
+        │       └── it should revert with BadSignature
+        └── when the signature is from the payer's approver
+            ├── given the vendor name has no resolver (unregistered or expired)
+            │   └── it should revert with NoRecord
+            ├── given the vendor name has no address record
+            │   └── it should revert with NoRecord
+            ├── given the vendor name now resolves to another address
+            │   └── it should revert with AddressChanged
+            └── given the vendor name resolves to the approved recipient
+                ├── it should mark the invoice paid
+                ├── it should move amount from payer to recipient
+                └── it should emit Settled
+
+Every revert leaves payer and recipient balances unchanged.

@@ -1,11 +1,3 @@
-// PER-182 gate: reads back what register-agent wrote, through @payee-check/ens.
-//   verifyAgent: billing.<vendor> attests the ERC-8004 entry (ENSIP-25) and the
-//                entry's registration file names billing.<vendor> back
-//   resolveVendor: the vendor's payment-preference decodes to Sepolia USDC, then ETH
-// Exits non-zero on any mismatch.
-//
-//   pnpm --filter @payee-check/scripts check-agent
-
 import { required } from "@payee-check/config";
 import { billingAgentClaim, resolveAgent, resolveVendor, verifyAgent } from "@payee-check/ens";
 import { deployment, ensCtx } from "./lib/chain.js";

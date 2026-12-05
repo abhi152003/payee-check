@@ -2,14 +2,13 @@
 pragma solidity ^0.8.28;
 
 import {Test, console} from "forge-std/Test.sol";
-import {EnsAddrReader, IEnsV2Registry} from "../src/lib/EnsAddrReader.sol";
+import {EnsAddrReader, IEnsV2Registry} from "src/lib/EnsAddrReader.sol";
 
 interface IUniversalResolverV2 {
     function findResolver(bytes calldata name) external view returns (address, bytes32, uint256);
     function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory, address);
 }
 
-/// Exposes the internal library so reverts surface as external call reverts.
 contract ReaderHarness {
     function resolveAddr(IEnsV2Registry root, bytes memory name) external view returns (address) {
         return EnsAddrReader.resolveAddr(root, name);
@@ -22,7 +21,6 @@ contract ReaderHarness {
 
 contract EnsAddrReaderUnitTest is Test {
     function test_namehash_matchesEns() public pure {
-        // namehash("eth") and namehash("vitalik.eth") from ENSIP-1
         assertEq(
             EnsAddrReader.namehash(hex"0365746800"),
             0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae
@@ -44,13 +42,12 @@ contract EnsAddrReaderUnitTest is Test {
     function test_splitLabels_rejectsMalformed() public {
         ReaderHarness h = new ReaderHarness();
         vm.expectRevert(EnsAddrReader.InvalidDnsName.selector);
-        h.findResolver(IEnsV2Registry(address(1)), hex"05657468"); // length runs past the end
+        h.findResolver(IEnsV2Registry(address(1)), hex"05657468");
         vm.expectRevert(EnsAddrReader.InvalidDnsName.selector);
-        h.findResolver(IEnsV2Registry(address(1)), hex"00"); // root name only
+        h.findResolver(IEnsV2Registry(address(1)), hex"00");
     }
 }
 
-/// Runs against a Sepolia fork. Uses SEPOLIA_RPC_URL when set.
 contract EnsAddrReaderForkTest is Test {
     IEnsV2Registry root;
     IUniversalResolverV2 ur;
@@ -69,7 +66,6 @@ contract EnsAddrReaderForkTest is Test {
         return abi.encodePacked(uint8(bytes(label).length), label, hex"0365746800");
     }
 
-    /// Our registry walk must pick the same resolver as the official UniversalResolverV2.
     function test_findResolver_matchesUniversalResolver() public view {
         string[4] memory labels = ["accepted-demo", "aegisdesk", "aegisfleet", "adtyaz-dao"];
         for (uint256 i; i < labels.length; i++) {
@@ -81,8 +77,6 @@ contract EnsAddrReaderForkTest is Test {
         }
     }
 
-    /// For every candidate name with an on-chain addr record, our result must equal the
-    /// UniversalResolverV2's. Logs which names actually have a record.
     function test_resolveAddr_matchesUniversalResolver() public {
         string[4] memory labels = ["accepted-demo", "aegisdesk", "aegisfleet", "adtyaz-dao"];
         uint256 resolved;
@@ -110,8 +104,6 @@ contract EnsAddrReaderForkTest is Test {
         assertGt(resolved, 0, "no candidate name had an on-chain addr record");
     }
 
-    /// After expiry the registry stops returning the resolver, so payment to an
-    /// expired name must revert rather than pay its old address.
     function test_expiredName_reverts() public {
         bytes memory name = _dns("aegisdesk");
         assertTrue(h.resolveAddr(root, name) != address(0));

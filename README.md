@@ -74,6 +74,27 @@ key on every name the resolver serves. That's why `billing.<vendor>` has its own
 resolver. `check-scoped-rights` sends one allowed write and four forbidden ones
 from the agent key; the forbidden ones revert with `EACUnauthorizedAccountRoles`.
 
+## Settlement contract
+
+`PayeeSettlement` pays a vendor only if its ENS name still resolves to the
+address the payer's approver signed for. If the address record changed after
+approval, the payment reverts and no funds move. Full behaviour is in
+[docs/design-notes.md](docs/design-notes.md).
+
+- Sepolia: `0xDf81b725F0022990490B5dDe8EA2D4Af6aD57b58`, verified on
+  [Sourcify](https://sourcify.dev/#/lookup/0xDf81b725F0022990490B5dDe8EA2D4Af6aD57b58)
+- Not audited. Get an audit before any mainnet deployment
+
+```bash
+cd contracts
+forge test                                    # unit, fuzz, invariant and Sepolia fork tests
+forge script script/DeployPayeeSettlement.s.sol --rpc-url sepolia --account <keystore> --broadcast
+```
+
+The deploy script writes the address to `deployments/sepolia.json`. The Sepolia
+deployment used the treasurer key from `.env`, which is acceptable for a
+testnet only; use an encrypted Foundry keystore anywhere else.
+
 ## Specs followed
 
 ENSIP-25 and ENSIP-31 are drafts, so the versions we follow are pinned here. They

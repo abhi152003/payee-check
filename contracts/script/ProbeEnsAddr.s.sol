@@ -2,14 +2,9 @@
 pragma solidity ^0.8.28;
 
 import {Script, console} from "forge-std/Script.sol";
-import {EnsAddrProbe} from "../src/EnsAddrProbe.sol";
-import {IEnsV2Registry} from "../src/lib/EnsAddrReader.sol";
+import {EnsAddrProbe} from "src/EnsAddrProbe.sol";
+import {IEnsV2Registry} from "src/lib/EnsAddrReader.sol";
 
-/// PER-180 live check: deploys EnsAddrProbe and resolves one name in a real
-/// Sepolia transaction. The `Resolved` event in the receipt is the proof.
-///
-///   PROBE_LABEL=aegisdesk forge script script/ProbeEnsAddr.s.sol \
-///     --rpc-url sepolia --private-key $TREASURER_PRIVATE_KEY --broadcast
 contract ProbeEnsAddr is Script {
     function run() external {
         string memory json = vm.readFile(string.concat(vm.projectRoot(), "/../deployments/sepolia.json"));

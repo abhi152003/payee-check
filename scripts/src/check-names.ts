@@ -1,8 +1,3 @@
-// PER-181 gate: reads every record setup-names writes, through viem's ENS
-// functions and the ENSv2 Universal Resolver. Exits non-zero on any mismatch.
-//
-//   pnpm --filter @payee-check/scripts check-names
-
 import type { Address } from "viem";
 import { normalize } from "viem/ens";
 import { deployment, publicClient, walletFor } from "./lib/chain.js";
@@ -38,7 +33,6 @@ check(`${billing} agent-context`, await text(billing, "agent-context"), nonEmpty
 check(`${billing} agent-endpoint[mcp]`, await text(billing, "agent-endpoint[mcp]"), nonEmpty);
 check(`${payer} addr`, await addr(payer), sameAddr(expected.payerAddr));
 
-// The billing subname must not share the vendor's resolver, or roles granted for one cover both.
 const [vr, br] = [await resolverOf(vendor), await resolverOf(billing)];
 check(`${vendor} resolver`, vr, sameAddr(deployment.resolvers.vendor ?? "0x"));
 check(`${billing} resolver`, br, sameAddr(deployment.resolvers.billing ?? "0x"));

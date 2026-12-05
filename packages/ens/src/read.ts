@@ -1,6 +1,3 @@
-// ENS reads for Payee Check. Every function takes an EnsContext so the CLI,
-// MCP server and Next.js can share one client. All results are plain objects.
-
 import {
   type Address,
   type Hex,
@@ -29,7 +26,6 @@ const urAbi = parseAbi([
 ]);
 const dataAbi = parseAbi(["function data(bytes32 node, string key) view returns (bytes)"]);
 
-/** Resolver serving `name`, or NO_RESOLVER. */
 export async function resolverOf(ctx: EnsContext, name: string): Promise<Address> {
   const n = normalize(name);
   const [resolver] = await ctx.client.readContract({
@@ -47,7 +43,6 @@ async function text(ctx: EnsContext, name: string, key: string): Promise<string 
   return v ? v : null;
 }
 
-/** ENSIP-24 data record, or null when unset. viem has no helper for these yet. */
 export async function getEnsData(ctx: EnsContext, name: string, key: string): Promise<Hex | null> {
   const n = normalize(name);
   const call = encodeFunctionData({ abi: dataAbi, functionName: "data", args: [namehash(n), key] });
@@ -64,9 +59,7 @@ export async function getEnsData(ctx: EnsContext, name: string, key: string): Pr
 export type Vendor = {
   name: string;
   resolver: Address;
-  /** ETH address record (coin type 60): where the vendor is paid. */
   payout: Address;
-  /** ENSIP-31 list, or null when the vendor publishes none (which per the spec means no preference). */
   paymentPreference: PaymentPreference[] | null;
 };
 
@@ -93,14 +86,12 @@ export type Agent = {
   resolver: Address;
   context: string;
   mcpEndpoint: string;
-  /** ENSIP-25 records for each claim checked. Keys can't be listed, so only given claims appear. */
   registrations: { claim: AgentClaim; key: string; attested: boolean }[];
 };
 
 export async function resolveAgent(ctx: EnsContext, name: string, claims: AgentClaim[] = []): Promise<Agent> {
   const n = normalize(name);
   const resolver = await resolverOf(ctx, n);
-  // Read both, then report the first missing one in a fixed order.
   const [c, m] = await Promise.all([text(ctx, n, "agent-context"), text(ctx, n, "agent-endpoint[mcp]")]);
   if (c === null) throw new EnsError("MISSING_RECORD", n, "agent-context");
   if (m === null) throw new EnsError("MISSING_RECORD", n, "agent-endpoint[mcp]");
@@ -116,10 +107,6 @@ export async function resolveAgent(ctx: EnsContext, name: string, claims: AgentC
 
 export type AgentVerification = Verification & { name: string; claim: AgentClaim; owner: Address | null };
 
-/**
- * True only when the ENS name attests the registry entry (ENSIP-25) and the
- * entry names the ENS name back (ERC-8004 registration file). Otherwise a reason.
- */
 export async function verifyAgent(ctx: EnsContext, name: string, claim: AgentClaim): Promise<AgentVerification> {
   const n = normalize(name);
   await resolverOf(ctx, n);
@@ -142,7 +129,6 @@ export async function verifyAgent(ctx: EnsContext, name: string, claim: AgentCla
     });
     file = await loadRegistrationFile(uri, ctx.fetch);
   } catch {
-    // ownerOf/tokenURI revert for an unminted id; checkAgentLink reports it.
   }
   return { ...checkAgentLink({ name: n, claim, ensRecord, file }), name: n, claim, owner };
 }

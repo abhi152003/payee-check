@@ -1,11 +1,3 @@
-// PER-182: registers the billing agent in the Sepolia ERC-8004 Identity Registry,
-// links it to billing.<vendor> with an ENSIP-25 text record, and publishes the
-// vendor's ENSIP-31 payment-preference data record. The treasurer signs all of
-// it: the agent's own key can't write agent-registration (PER-183). Safe to
-// re-run: each step is skipped when the chain already matches.
-//
-//   pnpm --filter @payee-check/scripts register-agent
-
 import { type Address, type Hex, parseEventLogs } from "viem";
 import { normalize } from "viem/ens";
 import { required, saveDeployment } from "@payee-check/config";
@@ -43,7 +35,6 @@ async function main() {
   const registry = d.erc8004.registry as Address;
   save();
 
-  // 1. Agent identity
   let agentId: bigint;
   if (d.erc8004.agentId) {
     agentId = BigInt(d.erc8004.agentId);
@@ -64,7 +55,6 @@ async function main() {
     console.log(`agent: #${agentId}`);
   }
 
-  // 2. Registration file pointing back at billing.<vendor>, stored on chain as a data URI
   const mcpEndpoint =
     (await publicClient.getEnsText({ name: normalize(billing), key: "agent-endpoint[mcp]", universalResolverAddress: ur })) ?? "";
   const uri = toDataUri(
@@ -79,7 +69,6 @@ async function main() {
   if (current === uri) console.log("agentURI: up to date");
   else await send("set agentURI", { address: registry, abi: identityRegistryAbi, functionName: "setAgentURI", args: [agentId, uri] } as never);
 
-  // 3. ENSIP-25 link on the ENS side
   const key = agentRegistrationKey(d.chainId, registry, agentId);
   const linked = await publicClient.getEnsText({ name: normalize(billing), key, universalResolverAddress: ur });
   if (linked) console.log(`${key}: set`);
@@ -91,7 +80,6 @@ async function main() {
       args: [[setTextCall(billing, key, "1")]],
     } as never);
 
-  // 4. ENSIP-31 payment preference on the vendor name: Sepolia USDC first, then Sepolia ETH
   const pref = encodePaymentPreference([
     { chainId: d.chainId, token: d.tokens.usdc as Address },
     { chainId: d.chainId, token: null },

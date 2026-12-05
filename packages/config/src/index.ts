@@ -18,7 +18,6 @@ export function loadDeployment(chain: string): Deployment {
   return parseDeployment(JSON.parse(raw));
 }
 
-/** Validates and writes the deployment file. Used by setup scripts only. */
 export function saveDeployment(chain: string, deployment: Deployment): void {
   const valid = parseDeployment(deployment);
   writeFileSync(deploymentPath(chain), `${JSON.stringify(valid, null, 2)}\n`);

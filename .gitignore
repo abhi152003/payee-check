@@ -12,3 +12,4 @@ coverage/
 .DS_Store
 *.tsbuildinfo
 contracts/broadcast/**/dry-run/
+contracts/broadcast/**/*.recovery.lock

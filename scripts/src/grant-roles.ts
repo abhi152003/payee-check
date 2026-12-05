@@ -1,10 +1,3 @@
-// PER-183: gives the billing agent the right to write its own agent-endpoint[mcp]
-// and agent-context text records on the billing resolver, and nothing else.
-// Funds the agent with a little Sepolia ETH for gas. Safe to re-run: grants the
-// agent already holds are skipped.
-//
-//   pnpm --filter @payee-check/scripts grant-roles
-
 import { type Address, formatEther, parseEther } from "viem";
 import { required } from "@payee-check/config";
 import { deployment, explorerTx, publicClient, walletFor } from "./lib/chain.js";

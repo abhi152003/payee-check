@@ -1,12 +1,3 @@
-// PER-183 gate: proves the billing agent's key can write its own endpoint record
-// and nothing that moves money. Sends one allowed write and four forbidden ones
-// from the agent key. Forbidden writes must fail the eth_call with
-// EACUnauthorizedAccountRoles; they are then sent with a fixed gas limit so the
-// revert is on chain for anyone to check. Exits non-zero on any surprise.
-//
-//   pnpm --filter @payee-check/scripts check-scoped-rights
-//   pnpm --filter @payee-check/scripts check-scoped-rights --no-send   (eth_call only)
-
 import { type Address, type Hex, BaseError, ContractFunctionRevertedError, decodeErrorResult, stringToHex } from "viem";
 import { required } from "@payee-check/config";
 import { deployment, explorerTx, publicClient, walletFor } from "./lib/chain.js";
@@ -15,7 +6,7 @@ import { resolverAbi, setAddrCall, setDataCall, setTextCall } from "./lib/resolv
 const sendForbidden = !process.argv.includes("--no-send");
 const agentWallet = walletFor("BILLING_AGENT_PRIVATE_KEY");
 const agent = agentWallet.account.address;
-const attacker = walletFor("APPROVER_PRIVATE_KEY").account.address; // any address that isn't the payout
+const attacker = walletFor("APPROVER_PRIVATE_KEY").account.address;
 const vendorResolver = required(deployment.resolvers.vendor, "resolvers.vendor") as Address;
 const billingResolver = required(deployment.resolvers.billing, "resolvers.billing") as Address;
 const { vendor, billing } = deployment.names;
@@ -30,7 +21,6 @@ const cases: Case[] = [
   { label: `setAddress ${billing}`, to: billingResolver, data: setAddrCall(billing, attacker), allowed: false },
 ];
 
-/** Returns the decoded revert error name, or null when the call succeeds. */
 async function simulate(c: Case): Promise<string | null> {
   try {
     await publicClient.call({ account: agent, to: c.to, data: c.data });
@@ -69,7 +59,6 @@ async function main() {
       continue;
     }
 
-    // Fixed gas so the wallet doesn't refuse to send a call it knows will revert.
     const hash = await agentWallet.sendTransaction({ to: c.to, data: c.data, gas: c.allowed ? undefined : 150_000n } as never);
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
     const wantStatus = c.allowed ? "success" : "reverted";

@@ -1,10 +1,3 @@
-// PER-181: registers the vendor and payer names on ENSv2 Sepolia, creates
-// billing.<vendor>, gives each name its own PermissionedResolver and sets the
-// starting records. Safe to re-run: finished steps are skipped and every
-// result is written to deployments/<chain>.json as it lands.
-//
-//   pnpm --filter @payee-check/scripts setup-names
-
 import {
   type Address,
   type Hex,
@@ -71,13 +64,11 @@ async function send(label: string, request: Parameters<typeof treasurer.writeCon
 
 const hasCode = async (a: Address | null) => !!a && ((await publicClient.getCode({ address: a })) ?? "0x") !== "0x";
 
-/** Deploys a PermissionedResolver proxy with the given admins, unless the slot already holds one. */
 async function ensureResolver(slot: "vendor" | "billing" | "payer", saltTag: string, admins: Address[]) {
   if (await hasCode(d.resolvers[slot])) {
     console.log(`resolver ${slot}: ${d.resolvers[slot]} (exists)`);
     return d.resolvers[slot]!;
   }
-  // One resolver per name, so a role granted on one never covers another name.
   const salt = BigInt(
     keccak256(
       encodeAbiParameters(
@@ -106,7 +97,6 @@ async function ensureResolver(slot: "vendor" | "billing" | "payer", saltTag: str
   return log.args.proxyAddress;
 }
 
-/** Commit-reveal registration of a .eth 2LD, paid in the registrar's mock USDC. */
 async function ensureRegistered(name: string, owner: Address, resolver: Address) {
   const label = name.replace(/\.eth$/, "");
   const available = await publicClient.readContract({
@@ -190,7 +180,6 @@ async function ensureRegistered(name: string, owner: Address, resolver: Address)
   } as never);
 }
 
-/** Gives the vendor name a UserRegistry and creates billing.<vendor> in it. */
 async function ensureBillingSubname(billingResolver: Address) {
   const vendorLabel = d.names.vendor.replace(/\.eth$/, "");
   const billingLabel = d.names.billing.split(".")[0]!;
@@ -253,7 +242,6 @@ async function ensureBillingSubname(billingResolver: Address) {
   }
   if (existing !== zeroAddress) throw new Error(`${d.names.billing} exists with another resolver (${existing})`);
 
-  // The subname can't outlive its parent.
   const parentExpiry = await publicClient.readContract({
     address: ens.ethRegistry as Address,
     abi: registryAbi,
@@ -286,7 +274,6 @@ async function main() {
   console.log(`treasurer ${treasurer.account.address}`);
   console.log(`payer ${payerAddress}, billing agent ${billingAgentAddress}\n`);
 
-  // Treasurer administers every resolver. The billing agent gets scoped roles in PER-183, not here.
   const vendorResolver = await ensureResolver("vendor", "PayeeCheck.vendor", [treasurer.account.address]);
   const billingResolver = await ensureResolver("billing", "PayeeCheck.billing", [treasurer.account.address]);
   const payerResolver = await ensureResolver("payer", "PayeeCheck.payer", [treasurer.account.address, payerAddress]);
@@ -295,7 +282,6 @@ async function main() {
   await ensureRegistered(d.names.payer, payerAddress, payerResolver);
   await ensureBillingSubname(billingResolver);
 
-  // Payout address: the treasurer's wallet. Demo case 3 changes it later.
   await setRecords(vendorResolver, d.names.vendor, [setAddr(d.names.vendor, treasurer.account.address)], "addr");
   await setRecords(
     billingResolver,
@@ -307,7 +293,6 @@ async function main() {
         "agent-context",
         `Billing agent for ${d.names.vendor}. Issues invoices and reports invoice status over MCP. It cannot change where ${d.names.vendor} is paid.`,
       ),
-      // Placeholder until the MCP server is hosted (PER-186 / PER-190).
       setText(d.names.billing, "agent-endpoint[mcp]", "https://payee-check.invalid/mcp"),
     ],
     "agent records",

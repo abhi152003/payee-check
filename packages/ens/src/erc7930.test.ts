@@ -8,7 +8,6 @@ import {
   encodePaymentPreference,
 } from "./erc7930.js";
 
-// Test vectors are the examples in ENSIP-25 and ENSIP-31.
 const USDC_MAINNET = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const ENSIP31_EXAMPLE =
