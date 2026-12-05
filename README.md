@@ -36,9 +36,11 @@ pnpm --filter @payee-check/scripts setup-names          # names, resolvers, star
 pnpm --filter @payee-check/scripts check-names
 pnpm --filter @payee-check/scripts grant-roles          # billing agent's scoped rights
 pnpm --filter @payee-check/scripts check-scoped-rights
+pnpm --filter @payee-check/scripts register-agent       # ERC-8004 entry, ENSIP-25 link, ENSIP-31 record
+pnpm --filter @payee-check/scripts check-agent
 ```
 
-All four are safe to re-run.
+All of these are safe to re-run.
 
 ## Billing agent rights
 
@@ -51,3 +53,21 @@ ENSv2 resolver roles are scoped by record key, not by name: a role covers that
 key on every name the resolver serves. That's why `billing.<vendor>` has its own
 resolver. `check-scoped-rights` sends one allowed write and four forbidden ones
 from the agent key; the forbidden ones revert with `EACUnauthorizedAccountRoles`.
+
+## Specs followed
+
+ENSIP-25 and ENSIP-31 are drafts, so the versions we follow are pinned here. They
+are the texts as published on 5 December 2026.
+
+- [ERC-8004](https://eips.ethereum.org/EIPS/eip-8004) Identity Registry: the public
+  Sepolia deployment `0x8004A818BFB912233c491871b3d84c89A494BD9e` (AgentIdentity
+  2.0.0). The billing agent is #11689, and its registration file is stored on
+  chain as a base64 `data:` URI, with an `ENS` service pointing at `billing.<vendor>`
+- [ENSIP-25](https://docs.ens.domains/ensip/25) (draft, created 2 October 2025):
+  `agent-registration[<ERC-7930 registry>][<agentId>]` = `"1"` on `billing.<vendor>`
+- [ENSIP-31](https://docs.ens.domains/ensip/31) (draft, created 10 September 2026):
+  `payment-preference` data record on the vendor name, Sepolia USDC first, then
+  Sepolia ETH. A malformed entry voids the whole record
+- [ERC-7930](https://eips.ethereum.org/EIPS/eip-7930) version 1, EVM chains only.
+  The encoders live in `packages/ens/src/erc7930.ts` and are tested against the
+  examples in ENSIP-25 and ENSIP-31

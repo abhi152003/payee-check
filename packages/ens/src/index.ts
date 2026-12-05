@@ -29,3 +29,5 @@ export function parentName(name: string): string {
   }
   return parent;
 }
+
+export * from "./erc7930.js";

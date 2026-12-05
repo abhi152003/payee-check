@@ -9,7 +9,9 @@
     "setup-names": "tsx src/setup-names.ts",
     "check-names": "tsx src/check-names.ts",
     "grant-roles": "tsx src/grant-roles.ts",
-    "check-scoped-rights": "tsx src/check-scoped-rights.ts"
+    "check-scoped-rights": "tsx src/check-scoped-rights.ts",
+    "register-agent": "tsx src/register-agent.ts",
+    "check-agent": "tsx src/check-agent.ts"
   },
   "dependencies": {
     "@payee-check/config": "workspace:*",

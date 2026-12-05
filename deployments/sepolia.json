@@ -24,11 +24,11 @@
     "vendor": "0x97764A91A7C7B70B416947AC217243C4021e8534"
   },
   "erc8004": {
-    "registry": null,
-    "agentId": null
+    "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "agentId": "11689"
   },
   "tokens": {
-    "usdc": null
+    "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
   },
   "contracts": {
     "settlement": null
