@@ -44,7 +44,6 @@ export function PayApp({ config }: { config: AppConfig }) {
   const [mode, setMode] = useState<Mode>("demo");
   const [session, setSession] = useState<string | null>(null);
   const [demo, setDemo] = useState<DemoPayer | null>(null);
-  const [funding, setFunding] = useState(false);
   const [wallet, setWallet] = useState<Address | null>(null);
   const [billingName, setBillingName] = useState(config.billingName);
   const [invoiceId, setInvoiceId] = useState(config.invoices[0] ?? "INV-001");
@@ -72,20 +71,6 @@ export function PayApp({ config }: { config: AppConfig }) {
     setResult(null);
     setError(null);
   };
-
-  async function fundDemo() {
-    if (!session) return;
-    setFunding(true);
-    setError(null);
-    try {
-      const r = await postJson<DemoPayer>("/api/demo-payer", { session });
-      setDemo(r);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setFunding(false);
-    }
-  }
 
   function freshSession() {
     const n = newSession();
@@ -119,10 +104,12 @@ export function PayApp({ config }: { config: AppConfig }) {
       return;
     }
     setChecking(true);
+    setPrep(null);
     setResult(null);
     setError(null);
     try {
-      setPrep(await postJson<PrepareResponse>("/api/prepare", { billingName, invoiceId, payer }));
+      const who = mode === "demo" ? { session } : { payer };
+      setPrep(await postJson<PrepareResponse>("/api/prepare", { billingName, invoiceId, ...who }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -188,10 +175,11 @@ export function PayApp({ config }: { config: AppConfig }) {
               <dt>Approver</dt>
               <dd className="muted small">server-held demo key signs the EIP-712 approval</dd>
             </dl>
+            <p className="muted small" style={{ margin: 0 }}>
+              The treasurer sends this payer what an invoice needs when you pay. Paid USDC goes to the vendor, which
+              is the treasurer on this testnet, so it comes back.
+            </p>
             <div className="row">
-              <button onClick={fundDemo} disabled={funding || !session}>
-                {funding ? "Funding…" : "Top up from treasurer"}
-              </button>
               <button onClick={freshSession}>New session</button>
             </div>
           </div>

@@ -1,10 +1,11 @@
 import { isAddressEqual } from "viem";
 import { approvalTypedData, signApproval, submit } from "@payee-check/payer-agent";
 import { accountOf, deployment, publicClient, settlement } from "../../../lib/server/chain";
-import { demoPayer, validSession } from "../../../lib/server/demo-payer";
+import { demoPayer, ensureFunds, validSession } from "../../../lib/server/demo-payer";
 import { type ApprovalJson, type PayResult, fromApprovalJson } from "../../../lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 export async function POST(req: Request): Promise<Response> {
   const { session, approval: raw } = (await req.json().catch(() => ({}))) as { session?: unknown; approval?: ApprovalJson };
@@ -17,6 +18,7 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   try {
+    const funding = await ensureFunds(session, approval.amount);
     const approver = accountOf("APPROVER_PRIVATE_KEY");
     const typedData = approvalTypedData(approval, deployment.chainId, settlement);
     const signed = await signApproval({ typedData } as never, {
@@ -24,7 +26,8 @@ export async function POST(req: Request): Promise<Response> {
       signTypedData: (td) => approver.signTypedData(td),
     });
     const r = await submit({ approval, settlement }, signed, { client: publicClient as never, payer: wallet as never });
-    const res: PayResult = r.ok ? r : { ...r, args: r.args.map(String) };
+    const steps = [...funding, ...r.steps];
+    const res: PayResult = r.ok ? { ...r, steps } : { ...r, steps, args: r.args.map(String) };
     return Response.json(res);
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 500 });

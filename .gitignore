@@ -14,3 +14,5 @@ coverage/
 contracts/broadcast/**/dry-run/
 contracts/broadcast/**/*.recovery.lock
 apps/web/AGENTS.md
+.vercel
+.env*

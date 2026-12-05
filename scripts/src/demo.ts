@@ -18,7 +18,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { normalize } from "viem/ens";
 import { sepolia } from "viem/chains";
 import { required, requireEnv } from "@payee-check/config";
-import { agentRegistrationKey, billingAgentClaim, resolveAgent } from "@payee-check/ens";
+import { agentRegistrationKey, billingAgentClaim, movedEndpoint, resolveAgent } from "@payee-check/ens";
 import {
   type Prepared,
   PayerRefusal,
@@ -56,6 +56,9 @@ const agent = walletFor("BILLING_AGENT_PRIVATE_KEY");
 const approver = privateKeyToAccount(requireEnv(env, "APPROVER_PRIVATE_KEY") as Hex);
 const runPayer = privateKeyToAccount(keccak256(concat([requireEnv(env, "PAYER_PRIVATE_KEY") as Hex, toHex(runId)])));
 const payerWallet = createWalletClient({ account: runPayer, chain: sepolia, transport: http(rpcUrl) });
+const payerKey = walletFor("PAYER_PRIVATE_KEY");
+const FUND = 14_875_000n;
+let funder: { wallet: typeof treasurer; label: string } = { wallet: treasurer, label: "treasurer" };
 const expectedPayout = treasurer.account.address;
 const signer = { address: approver.address, signTypedData: (td: Prepared["typedData"]) => approver.signTypedData(td) };
 const deps = chainDeps(ensCtx, settlement);
@@ -146,8 +149,13 @@ async function preflight() {
   } catch (e) {
     throw new Error(`vendor agent at ${a.mcpEndpoint} is not answering; start it first (${(e as Error).message})`);
   }
-  const fund = 14_875_000n;
-  const t = await treasurer.writeContract({
+  const fund = FUND;
+  if ((await usdcOf(treasurer.account.address)) < fund) {
+    if ((await usdcOf(payerKey.account.address)) < fund)
+      throw new Error(`neither the treasurer nor the payer key holds ${fmt(fund)} for this run`);
+    funder = { wallet: payerKey, label: "payer key" };
+  }
+  const t = await funder.wallet.writeContract({
     address: usdc,
     abi: erc20Abi,
     functionName: "transfer",
@@ -156,7 +164,7 @@ async function preflight() {
   await publicClient.waitForTransactionReceipt({ hash: t });
   const e = await treasurer.sendTransaction({ to: runPayer.address, value: parseEther("0.006") });
   await publicClient.waitForTransactionReceipt({ hash: e });
-  out(`funded run payer with ${fmt(fund)} for INV-001 to INV-003 and 0.006 ETH: ${explorerTx(t)}`);
+  out(`${funder.label} funded run payer with ${fmt(fund)} for INV-001 to INV-003, treasurer sent 0.006 ETH: ${explorerTx(t)}`);
 }
 
 async function sweep() {
@@ -166,7 +174,7 @@ async function sweep() {
       address: usdc,
       abi: erc20Abi,
       functionName: "transfer",
-      args: [expectedPayout, left],
+      args: [funder.wallet.account.address, left],
     });
     await publicClient.waitForTransactionReceipt({ hash: h });
   }
@@ -183,7 +191,7 @@ async function sweep() {
     });
     await publicClient.waitForTransactionReceipt({ hash: h });
   }
-  out(`\nswept ${fmt(left)} and leftover ETH back to the treasurer`);
+  out(`\nswept ${fmt(left)} back to the ${funder.label} and leftover ETH back to the treasurer`);
 }
 
 await preflight();
@@ -196,11 +204,7 @@ await runCase(1, "Allowed: verified agent, invoice paid to the vendor's ENS addr
 
 await runCase(2, "Agent can move its endpoint but cannot redirect payments", async () => {
   const current = required(await text(billing, "agent-endpoint[mcp]"), "agent-endpoint[mcp]");
-  const moved = current.includes("localhost")
-    ? current.replace("localhost", "127.0.0.1")
-    : current.includes("127.0.0.1")
-      ? current.replace("127.0.0.1", "localhost")
-      : `${current}${current.includes("?") ? "&" : "?"}rotated=${runId}`;
+  const moved = movedEndpoint(current);
   const rotate = await send(agent, billingResolver, setTextCall(billing, "agent-endpoint[mcp]", moved));
   out(`  agent key set agent-endpoint[mcp] = ${moved}: ${explorerTx(rotate)}`);
   const seen = await resolveAgent(ensCtx, billing);

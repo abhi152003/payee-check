@@ -2,7 +2,12 @@
 
 Pay a vendor's agent by ENS name. The vendor's billing agent can speak for the vendor but cannot redirect the vendor's money, and a payment approved for one address cannot settle to another.
 
-ETHGlobal Agentic Markets, ENS track. Work in progress.
+ETHGlobal Agentic Markets, ENS track.
+
+Live demo on Sepolia: https://payee-check-web.vercel.app (pay page) and
+https://payee-check-web.vercel.app/vendor (records and demo buttons). The
+billing agent's MCP server is hosted at https://payee-check-vendor.vercel.app/mcp,
+and `agent-endpoint[mcp]` on `billing.payeecheck-vendor.eth` points there.
 
 ## Layout
 
@@ -12,6 +17,7 @@ ETHGlobal Agentic Markets, ENS track. Work in progress.
 | `packages/config` | Loads `deployments/<chain>.json` and `.env`; every app reads names and addresses from here |
 | `packages/ens` | ENS reads: vendor payout address, agent records, ENSIP-25 / ENSIP-31 helpers |
 | `apps/vendor-agent` | MCP server for `billing.<vendor>` |
+| `apps/vendor-host` | Next.js wrapper that hosts the vendor MCP server on Vercel |
 | `apps/payer-agent` | Headless pay-by-name flow |
 | `apps/web` | Next.js UI |
 | `scripts/` | Name setup, role grants, `pnpm demo` |
@@ -94,9 +100,16 @@ pnpm --filter @payee-check/scripts try-redirect            # agent key tries the
 pnpm --filter @payee-check/scripts check-vendor-agent      # resolves the endpoint from ENS and calls it
 ```
 
-`agent-endpoint[mcp]` on Sepolia points at `http://localhost:3402/mcp` until the
-server is hosted (PER-190). After rotating, re-run `register-agent` so the
-ERC-8004 registration file lists the same endpoint.
+`agent-endpoint[mcp]` on Sepolia points at the hosted server,
+`https://payee-check-vendor.vercel.app/mcp`. After rotating, re-run
+`register-agent` so the ERC-8004 registration file lists the same endpoint.
+
+`apps/vendor-host` serves the same MCP server from a Next.js route
+(`/mcp`, plus `/health`), so it runs on Vercel without a long-lived process:
+
+```bash
+pnpm --filter @payee-check/vendor-host dev   # http://localhost:3402/mcp
+```
 
 ## Payer agent
 
@@ -132,9 +145,12 @@ Refused [ENS_RECORD]: nobody.payeecheck-vendor.eth: "agent-context" is not set
 ## Demo
 
 ```bash
-pnpm --filter @payee-check/vendor-agent start   # in another terminal
 pnpm demo                                        # add --save to write docs/demo-run.md
 ```
+
+It talks to whatever endpoint ENS points to, which is the hosted server, so
+nothing needs to run locally. To use a local server instead, start it and
+point `agent-endpoint[mcp]` at it with `rotate-endpoint`.
 
 Runs all five cases on Sepolia and prints a pass or fail line with an explorer
 link for each. It restores the state it changes, so it can be run back to back.
@@ -152,8 +168,7 @@ Latest output: [docs/demo-run.md](docs/demo-run.md).
 ## Web app
 
 ```bash
-pnpm --filter @payee-check/vendor-agent start   # the billing agent, in another terminal
-pnpm dev                                         # http://localhost:3000; add -- --port 3010 if 3000 is taken
+pnpm dev   # http://localhost:3000; add -- --port 3010 if 3000 is taken
 ```
 
 - **Pay** (`/`): enter a billing name and invoice ID. Shows the ENSIP-25
@@ -167,8 +182,8 @@ pnpm dev                                         # http://localhost:3000; add --
   cases 2, 3 and 5.
 
 The payer is either a **demo payer** (a per-browser key derived on the
-server, topped up from the treasurer, with the server-held approver key
-signing) or **your wallet**, which signs the approval and sends the
+server and funded by the treasurer for the exact shortfall when it pays, with
+the server-held approver key signing) or **your wallet**, which signs the approval and sends the
 transactions itself. Keys never reach the browser.
 
 To show all five cases: pay INV-001 (case 1); run the agent buttons on
@@ -176,6 +191,30 @@ To show all five cases: pay INV-001 (case 1); run the agent buttons on
 second tab, then approve (case 3) and restore it; check INV-003 (case 4);
 clear the `agent-registration` record and check any invoice (case 5), then
 restore it.
+
+## Hosting
+
+Both apps run on Vercel as two projects from this repo:
+
+| Project | Root directory | URL |
+| -- | -- | -- |
+| `payee-check-web` | `apps/web` | https://payee-check-web.vercel.app |
+| `payee-check-vendor` | `apps/vendor-host` | https://payee-check-vendor.vercel.app |
+
+Both use the Next.js preset, Node 24 and `next build --webpack`. The web
+project holds `SEPOLIA_RPC_URL` and the four keys as sensitive server-side
+environment variables; the vendor project needs only the RPC URL. Deploy from
+the repo root so the workspace packages are uploaded too (`.vercelignore`
+keeps `.env`, `contracts/` and build output out):
+
+```bash
+vercel link --yes --project payee-check-vendor && vercel deploy --prod
+vercel link --yes --project payee-check-web && vercel deploy --prod
+```
+
+The `/vendor` buttons and the demo payer spend testnet funds from server-held
+keys with no sign-in. That is fine for a Sepolia demo; every change has a
+restore button, and the demo payer is only funded for the invoice it pays.
 
 ## Settlement contract
 

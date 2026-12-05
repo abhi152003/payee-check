@@ -14,7 +14,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 export const env = parseEnv(process.env);
 export const deployment = parseDeployment(rawDeployment);
 export const rpcUrl = rpcUrlFor(env);
-export const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
+export const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl), pollingInterval: 1_000 });
 export const ensCtx = { client: publicClient, universalResolver: deployment.ens.universalResolver } as EnsContext;
 export const explorer = "https://sepolia.etherscan.io";
 
@@ -39,7 +39,7 @@ export function keyOf(name: KeyName): Hex {
 export const accountOf = (name: KeyName): PrivateKeyAccount => privateKeyToAccount(keyOf(name));
 
 export const walletOf = (account: PrivateKeyAccount) =>
-  createWalletClient({ account, chain: sepolia, transport: http(rpcUrl) });
+  createWalletClient({ account, chain: sepolia, transport: http(rpcUrl), pollingInterval: 1_000 });
 
 export const appConfig = (): AppConfig => ({
   chainId: deployment.chainId,

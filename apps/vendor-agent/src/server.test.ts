@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { loadDeployment } from "@payee-check/config";
-import { InvoiceBook, invoiceKey, loadInvoiceRecords } from "./invoices.js";
+import { InvoiceBook, invoiceKey } from "./invoices.js";
+import { loadInvoiceRecords } from "./load.js";
 import { startHttpServer } from "./server.js";
 import type { StatusReader } from "./status.js";
 

@@ -207,8 +207,8 @@ fails. `--save` writes the output to `docs/demo-run.md`.
 A thin Next.js layer over `prepare()`, `signApproval()` and `submit()`. No
 payment logic lives in the app.
 
-- API routes run on the server: `/api/prepare`, `/api/demo-payer` (balance
-  and top-up), `/api/demo-pay`, and `/api/vendor` (records, rights, demo
+- API routes run on the server: `/api/prepare`, `/api/demo-payer` (balance,
+  read only), `/api/demo-pay`, and `/api/vendor` (records, rights, demo
   actions). They read `.env` from the repo root and `deployments/sepolia.json`
   through a static import, because `loadConfig` finds files through
   `import.meta.url`, which isn't reliable once Next bundles the code.
@@ -224,8 +224,43 @@ payment logic lives in the app.
 - Next runs with webpack (`--webpack`) and `extensionAlias`, so the workspace
   packages' `.js` imports resolve to their `.ts` sources. Turbopack doesn't
   do that mapping.
-- The demo action and top-up routes sign with server keys and have no auth.
-  That is fine locally; they need gating before the app is hosted (PER-190).
+- Just-in-time funding: `/api/demo-pay` has the treasurer send the demo payer
+  only the USDC shortfall for the invoice being paid (plus gas if it is under
+  0.002 ETH), right before it settles. The vendor's payout address is the
+  treasurer, so the USDC comes straight back. There is no open top-up route,
+  so nobody can drain the treasurer by calling one in a loop. `/api/prepare`
+  counts the treasurer's balance as available for a demo payer, so the review
+  doesn't refuse with `INSUFFICIENT_BALANCE` before funding.
+- The `/vendor` action routes still sign with server keys and have no auth.
+  On Sepolia that is an accepted risk: each change has a restore button and
+  the demo and the preflight in `pnpm demo` both put records back.
+- `check()` clears the previous result before fetching, so a slow review
+  never shows the last invoice's details under the new invoice ID.
+
+## Hosting (`apps/vendor-host`, Vercel)
+
+- Vercel runs request handlers, not long-lived servers, so the vendor MCP
+  server is wrapped in a Next.js route. `apps/vendor-agent` exports
+  `createVendorMcpServer`, `InvoiceBook` and `parseInvoiceRecords` from
+  `src/lib.ts`, with the fs loader split into `src/load.ts`, so the host can
+  pass invoices from a static JSON import.
+- `/mcp` uses the SDK's `WebStandardStreamableHTTPServerTransport` with no
+  session id and JSON responses, one server per request. GET and DELETE
+  return 405, because stateless mode has no SSE stream or session to close.
+- `movedEndpoint` in `packages/ens` gives demo case 2 a second URL for the
+  same server: it swaps `localhost` and `127.0.0.1` locally, and toggles a
+  `?rotated=1` query on a hosted URL, which the route ignores.
+- Public RPC nodes are load balanced, so a read straight after a receipt can
+  hit a node that hasn't seen the block. `submit()` polls after each
+  transaction until the new approver or allowance reads back, and retries
+  the `settle` simulation up to 8 times when the revert isn't a
+  `PayeeSettlement__*` error. `ensureFunds` waits the same way for the
+  balance. Clients poll every second instead of viem's default four.
+- Server routes set `maxDuration` (60 s for reads, 120 s for routes that send
+  transactions), since a pay can take four or five transactions.
+- `pnpm demo` funds its run payer from the treasurer, or from the payer key
+  when web sessions have left the treasurer short, and sweeps the change back
+  to whichever key funded it.
 
 ## ENS library (`packages/ens`)
 

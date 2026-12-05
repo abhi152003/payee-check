@@ -7,3 +7,4 @@ export * from "./pay.js";
 export * from "./read.js";
 export * from "./resolver.js";
 export * from "./revert.js";
+export * from "./endpoint.js";

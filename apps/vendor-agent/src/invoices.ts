@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { type Address, type Hex, formatUnits, keccak256, parseUnits, toHex } from "viem";
 import { z } from "zod";
 import { type Deployment, required } from "@payee-check/config";
@@ -43,10 +41,8 @@ export type Invoice = {
   agent: { chainId: number; registry: Address; agentId: string };
 };
 
-export const invoicesPath = resolve(import.meta.dirname, "../data/invoices.json");
-
-export function loadInvoiceRecords(path = invoicesPath): InvoiceRecord[] {
-  const records = invoiceFileSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+export function parseInvoiceRecords(raw: unknown): InvoiceRecord[] {
+  const records = invoiceFileSchema.parse(raw);
   const ids = new Set(records.map((r) => r.id));
   if (ids.size !== records.length) throw new Error("duplicate invoice id in invoices.json");
   return records;

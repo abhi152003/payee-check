@@ -3,6 +3,7 @@ import { normalize } from "viem/ens";
 import {
   agentRegistrationKey,
   getEnsData,
+  movedEndpoint,
   decodePaymentPreference,
   revertReason,
   setAddrCall,
@@ -22,6 +23,7 @@ import {
 } from "../../../lib/server/chain";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 const { vendor, billing } = deployment.names;
 const ur = deployment.ens.universalResolver;
@@ -115,11 +117,7 @@ async function run(action: Action) {
   switch (action) {
     case "rotate": {
       const current = (await text(billing, ENDPOINT)) ?? "";
-      const next = current.includes("localhost")
-        ? current.replace("localhost", "127.0.0.1")
-        : current.includes("127.0.0.1")
-          ? current.replace("127.0.0.1", "localhost")
-          : current;
+      const next = movedEndpoint(current);
       const r = await send("BILLING_AGENT_PRIVATE_KEY", billingResolver, setTextCall(billing, ENDPOINT, next));
       return { ...r, signer: "Billing agent", message: `${ENDPOINT} set to ${next}` };
     }

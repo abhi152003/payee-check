@@ -1,18 +1,32 @@
 import { isAddress } from "viem";
 import { PayerRefusal, chainDeps, prepare } from "@payee-check/payer-agent";
 import { claim, deployment, ensCtx, settlement } from "../../../lib/server/chain";
+import { demoPayer, treasurerUsdc, validSession } from "../../../lib/server/demo-payer";
 import { type PrepareResponse, toApprovalJson } from "../../../lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: Request): Promise<Response> {
-  const body = (await req.json().catch(() => ({}))) as { billingName?: string; invoiceId?: string; payer?: string };
-  const { billingName, invoiceId, payer } = body;
+  const body = (await req.json().catch(() => ({}))) as {
+    billingName?: string;
+    invoiceId?: string;
+    payer?: string;
+    session?: string;
+  };
+  const { billingName, invoiceId } = body;
+  const demo = validSession(body.session);
+  const payer = demo ? demoPayer(body.session as string).account.address : body.payer;
   if (!billingName || !invoiceId || !payer || !isAddress(payer)) {
     return Response.json({ ok: false, code: "BAD_REQUEST", message: "billingName, invoiceId and payer are required" }, { status: 400 });
   }
   try {
-    const p = await prepare(chainDeps(ensCtx, settlement), {
+    const deps = chainDeps(ensCtx, settlement);
+    if (demo) {
+      const own = deps.balanceOf;
+      deps.balanceOf = async (token, owner) => (await own(token, owner)) + (await treasurerUsdc());
+    }
+    const p = await prepare(deps, {
       billingName,
       invoiceId: invoiceId.trim(),
       claim,

@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { loadConfig, required, rpcUrlFor } from "@payee-check/config";
-import { InvoiceBook, loadInvoiceRecords } from "./invoices.js";
+import { InvoiceBook } from "./invoices.js";
+import { loadInvoiceRecords } from "./load.js";
 import { startHttpServer } from "./server.js";
 import { settlementStatusReader } from "./status.js";
 
