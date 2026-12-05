@@ -17,6 +17,7 @@ import {
 import { payFixture } from "../lib/dev-fixtures";
 import { readFixture } from "../lib/dev-toggle";
 import { usePayer } from "../lib/payer";
+import { TourButton } from "../lib/tour";
 import { Addr, Button, Tx, ethFmt, postJson, short, smallFmt, usdcFmt } from "../lib/ui";
 
 type Mode = "demo" | "wallet";
@@ -195,10 +196,13 @@ export function PayApp({ config }: { config: AppConfig }) {
           We pay the address on the vendor's ENS name. The agent can't change
           it.
         </p>
+        <div>
+          <TourButton />
+        </div>
       </header>
 
       <div className="stack">
-        <section className="card">
+        <section className="card" data-tour="payer">
           <div className="row-between" style={{ marginBottom: "var(--space-4)" }}>
             <span className="eyebrow">Payer</span>
             <span className={`badge ${mode === "demo" ? "plain" : wallet ? "ok" : "plain"}`}>
@@ -260,7 +264,7 @@ export function PayApp({ config }: { config: AppConfig }) {
           )}
         </section>
 
-        <section className="card">
+        <section className="card" data-tour="invoice">
           <span className="eyebrow">Invoice</span>
           <form
             className="row"
@@ -300,6 +304,7 @@ export function PayApp({ config }: { config: AppConfig }) {
             </div>
             <Button
               type="submit"
+              tour="check"
               variant="primary"
               busy={checking}
               busyLabel="Checking…"
@@ -321,7 +326,7 @@ export function PayApp({ config }: { config: AppConfig }) {
               ))}
             </div>
             {mode === "demo" && (
-              <div className="row" style={{ gap: "var(--space-2)" }}>
+              <div className="row" style={{ gap: "var(--space-2)" }} data-tour="pay-with">
                 <span className="small muted">Pay with</span>
                 <div className="seg" role="group" aria-label="Pay with">
                   <button aria-pressed={payWith === "usdc"} onClick={() => (setPayWith("usdc"), reset())}>
@@ -419,7 +424,7 @@ function Prepared({
           </dl>
         </section>
 
-        <section className="card enter" style={{ ["--i" as string]: 1 }}>
+        <section className="card enter" style={{ ["--i" as string]: 1 }} data-tour="pays-to">
           <span className="eyebrow">Pays to</span>
           <div className="amount">{usdcFmt(a.amount)}</div>
           <dl className="kv small" style={{ marginTop: "var(--space-3)" }}>
@@ -552,7 +557,7 @@ function Prepared({
       </section>
 
       {!result && (
-        <section className="card row-between enter" style={{ ["--i" as string]: 3 + p.conflicts.length }}>
+        <section className="card row-between enter" style={{ ["--i" as string]: 3 + p.conflicts.length }} data-tour="approve">
           <div className="stack-sm" style={{ gap: 2 }}>
             <strong>
               Approve {usdcFmt(a.amount)} to {short(a.recipient)}

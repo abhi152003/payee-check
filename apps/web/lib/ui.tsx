@@ -53,12 +53,13 @@ type ButtonProps = {
   busy?: boolean;
   busyLabel?: ReactNode;
   disabled?: boolean;
+  tour?: string;
 };
 
-export function Button({ children, onClick, type = "button", variant = "secondary", size = "md", busy, busyLabel, disabled }: ButtonProps) {
+export function Button({ children, onClick, type = "button", variant = "secondary", size = "md", busy, busyLabel, disabled, tour }: ButtonProps) {
   const cls = ["btn", variant !== "secondary" && `btn-${variant}`, size !== "md" && `btn-${size}`].filter(Boolean).join(" ");
   return (
-    <button type={type} className={cls} onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined}>
+    <button type={type} className={cls} onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined} data-tour={tour}>
       {busyLabel ? (
         <span className="btn-labels">
           <span aria-hidden={busy || undefined} data-shown={!busy}>

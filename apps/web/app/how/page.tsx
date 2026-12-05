@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TourButton } from "../../lib/tour";
 
 export const metadata = { title: "How it works · Payee Check" };
 
@@ -20,13 +20,6 @@ const CHECKS = [
   },
 ];
 
-const CASES = [
-  { n: "1", title: "Normal payment", body: "Pay INV-001 to the vendor's ENS address.", href: "/" },
-  { n: "2", title: "Agent can't redirect", body: "The agent tries to change the vendor's address. It fails.", href: "/vendor" },
-  { n: "3", title: "Stale approval", body: "Change the address after checking INV-002. Nothing gets paid.", href: "/vendor" },
-  { n: "4", title: "Invoice can't pick the payee", body: "INV-003 names another address. It's ignored.", href: "/" },
-  { n: "5", title: "Unverified agent", body: "Clear the ENSIP-25 record. We stop before fetching the invoice.", href: "/vendor" },
-];
 
 export default function HowPage() {
   return (
@@ -36,7 +29,7 @@ export default function HowPage() {
         <h1 className="title-xl">An AI agent can send you the bill. It can't change who gets paid.</h1>
       </header>
 
-      <section className="stack">
+      <section className="stack" data-tour="how-records">
         <div className="section-head">
           <h2 className="h">Three checks</h2>
         </div>
@@ -108,29 +101,12 @@ export default function HowPage() {
         </div>
       </section>
 
-      <section className="stack">
-        <div className="section-head">
-          <h2 className="h">Try the five cases</h2>
-          <span className="small muted">Real Sepolia transactions</span>
+      <section className="card row-between">
+        <div className="stack-sm" style={{ gap: 2, flex: "1 1 320px" }}>
+          <strong>Try it yourself</strong>
+          <span className="small muted">The tour shows you where to click: a normal payment, then each attack.</span>
         </div>
-        <div className="card">
-          <ul className="guide">
-            {CASES.map((c) => (
-              <li key={c.n}>
-                <span className="n">0{c.n}</span>
-                <div className="row-between">
-                  <div className="stack-sm" style={{ gap: 2, flex: "1 1 320px" }}>
-                    <strong>{c.title}</strong>
-                    <span className="small muted">{c.body}</span>
-                  </div>
-                  <Link className="btn btn-sm" href={c.href}>
-                    {c.href === "/" ? "Open Pay" : "Open Vendor"}
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <TourButton />
       </section>
     </main>
   );

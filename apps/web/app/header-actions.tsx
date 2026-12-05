@@ -6,7 +6,7 @@ import { short } from "../lib/ui";
 export function HeaderActions() {
   const { demo, setDemo, wallet, connecting, walletError, connect, disconnect } = usePayer();
   return (
-    <div className="top-actions">
+    <div className="top-actions" data-tour="wallet">
       <button
         type="button"
         role="switch"

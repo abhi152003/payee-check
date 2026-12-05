@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Nav } from "./nav";
 import { HeaderActions } from "./header-actions";
 import { PayerProvider } from "../lib/payer";
+import { TourProvider } from "../lib/tour";
 import { DataToggle } from "../lib/dev-toggle";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
         <PayerProvider>
+          <TourProvider>
           <div className="shell">
             <header className="top">
               <a className="brand" href="/">
@@ -52,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <span>Sepolia testnet demo. Not audited.</span>
             </footer>
           </div>
+          </TourProvider>
         </PayerProvider>
         <DataToggle />
       </body>

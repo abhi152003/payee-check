@@ -3,9 +3,9 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import type { AppConfig } from "../../lib/types";
-import Link from "next/link";
 import { vendorFixture } from "../../lib/dev-fixtures";
 import { readFixture } from "../../lib/dev-toggle";
+import { TourButton } from "../../lib/tour";
 import { Addr, Button, Tx, postJson } from "../../lib/ui";
 
 type VendorState = {
@@ -141,7 +141,7 @@ export function VendorApp({ config }: { config: AppConfig }) {
         </section>
       )}
 
-      <section className="stack">
+      <section className="stack" data-tour="records">
         <div className="section-head">
           <h2 className="h">Records</h2>
           <Button size="sm" variant="ghost" onClick={refresh} busy={loading} busyLabel="Reading Sepolia…">
@@ -207,7 +207,7 @@ export function VendorApp({ config }: { config: AppConfig }) {
       {!state && !error && <RightsSkeleton />}
 
       {state && (
-        <section className="stack fade-in">
+        <section className="stack fade-in" data-tour="rights">
           <div className="section-head">
             <h2 className="h">Who can write what</h2>
             <span className="small muted">Live eth_call from each key</span>
@@ -253,12 +253,10 @@ export function VendorApp({ config }: { config: AppConfig }) {
         </section>
       )}
 
-      <section className="stack">
+      <section className="stack" data-tour="cases">
         <div className="section-head">
           <h2 className="h">Demo cases</h2>
-          <Link className="small" href="/how">
-            All five cases
-          </Link>
+          <TourButton />
         </div>
         {CASES.map((c) => (
           <section key={c.n} className="card stack-sm">
