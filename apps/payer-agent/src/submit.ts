@@ -17,11 +17,19 @@ export type SubmitResult =
 
 export type Signer = { address: Address; signTypedData: (td: Prepared["typedData"]) => Promise<Hex> };
 
+export type SignedApproval = { approver: Address; signature: Hex };
+
+export async function signApproval(prepared: Prepared, approver: Signer): Promise<SignedApproval> {
+  return { approver: approver.address, signature: await approver.signTypedData(prepared.typedData) };
+}
+
 export async function submit(
   prepared: Prepared,
-  opts: { client: PublicClient; payer: WalletClient & { account: { address: Address } }; approver: Signer },
+  signed: SignedApproval,
+  opts: { client: PublicClient; payer: WalletClient & { account: { address: Address } } },
 ): Promise<SubmitResult> {
-  const { client, payer, approver } = opts;
+  const { client, payer } = opts;
+  const { approver, signature } = signed;
   const { approval, settlement } = prepared;
   const steps: { label: string; txHash: Hex }[] = [];
   const send = async (label: string, req: Parameters<WalletClient["writeContract"]>[0]) => {
@@ -31,20 +39,18 @@ export async function submit(
     steps.push({ label, txHash: hash });
   };
 
-  const signature = await approver.signTypedData(prepared.typedData);
-
   const current = await client.readContract({
     address: settlement,
     abi: settlementAbi,
     functionName: "s_approverOf",
     args: [approval.payer],
   });
-  if (!isAddressEqual(current, approver.address)) {
+  if (!isAddressEqual(current, approver)) {
     await send("set approver", {
       address: settlement,
       abi: settlementAbi,
       functionName: "setApprover",
-      args: [approver.address],
+      args: [approver],
     } as never);
   }
 

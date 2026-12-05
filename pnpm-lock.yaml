@@ -275,6 +275,9 @@ importers:
       '@payee-check/ens':
         specifier: workspace:*
         version: link:../packages/ens
+      '@payee-check/payer-agent':
+        specifier: workspace:*
+        version: link:../apps/payer-agent
       viem:
         specifier: ^2.58.8
         version: 2.58.8(typescript@7.0.2)(zod@4.6.7)

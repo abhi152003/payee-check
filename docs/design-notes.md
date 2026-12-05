@@ -142,12 +142,12 @@ two halves.
 `prepare()` signs nothing and sends nothing:
 
 1. Refuses a name with fewer than three labels; the vendor is the parent name.
-2. `resolveAgent` reads `agent-endpoint[mcp]`, then `get_invoice` is called
-   over MCP. The response is untrusted and is validated with zod.
-3. `verifyAgent` runs on the ERC-8004 claim the invoice gives. The claim
-   itself can't be forged into a pass, because the ENSIP-25 record must be
-   set on the billing name and the registration file must name it back.
-   Nothing else in the invoice is used before this passes.
+2. `resolveAgent` reads `agent-endpoint[mcp]`, then `verifyAgent` checks the
+   ERC-8004 claim the payer already knows (the CLI takes it from
+   `deployments/<chain>.json`). No invoice is fetched until this passes.
+3. `get_invoice` is called over MCP. The response is untrusted and is
+   validated with zod. If it names a different agent than the one verified,
+   the payer refuses with `AGENT_MISMATCH`.
 4. The invoice's `vendor` must equal the parent name and its token must be on
    the payer's chain.
 5. `resolveVendor` gives the recipient. An invoice `payTo` that differs is
@@ -160,19 +160,44 @@ two halves.
    checked.
 8. The EIP-712 approval is built with `vendorName = dnsEncode(vendor)`.
 
+`signApproval()` has the approver sign the typed data (local key in CLI
+mode, a wallet in the web app). It is separate from `submit()` so an approval
+can be signed and submitted later, which the stale-approval demo case needs.
+
 `submit()`:
 
-1. The approver signs the typed data (local key in CLI mode).
-2. If `s_approverOf(payer)` isn't the approver, the payer calls
+1. If `s_approverOf(payer)` isn't the approver, the payer calls
    `setApprover`.
-3. If the allowance is short, the payer approves the exact amount.
-4. `settle` is simulated first, so a contract revert comes back as its named
+2. If the allowance is short, the payer approves the exact amount.
+3. `settle` is simulated first, so a contract revert comes back as its named
    error (`PayeeSettlement__AddressChanged` and so on) rather than a failed
    transaction.
 
 Dependencies are injected into `prepare()`, so the refusal paths are unit
 tested without a chain. `fund-payer` in `scripts` is re-runnable and only
 sends the difference to the 20 USDC / 0.02 ETH target.
+
+## Demo (`scripts/src/demo.ts`)
+
+`pnpm demo` runs the five cases against Sepolia and exits non-zero if any
+fails. `--save` writes the output to `docs/demo-run.md`.
+
+- Each run uses a fresh payer derived from `PAYER_PRIVATE_KEY` and the run
+  id. `s_paid` is keyed by payer, so INV-001 and INV-003 settle on every run
+  without changing the invoices. The treasurer funds the run payer and the
+  leftovers are swept back at the end. The vendor payout is the treasurer, so
+  the paid USDC comes back too.
+- Before the cases, the script puts the vendor `addr` and the
+  `agent-registration` record back if an earlier run was interrupted, and
+  checks the vendor agent answers.
+- Case 2 moves the endpoint between `localhost` and `127.0.0.1` (a query
+  string for a hosted URL), fetches through the new value, then moves it back.
+  So the ERC-8004 registration file stays in sync.
+- Case 3 signs first, then the treasurer changes the vendor `addr`. The
+  simulation returns `PayeeSettlement__AddressChanged`; the same call is then
+  sent with a fixed gas limit so the revert is on chain, and the payer, old
+  recipient and new recipient balances are compared before and after.
+- Cases 3 and 5 restore state in a `finally`, whether the case passed or not.
 
 ## ENS library (`packages/ens`)
 

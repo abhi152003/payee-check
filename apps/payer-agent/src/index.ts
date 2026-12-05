@@ -6,10 +6,10 @@ import { type Hex, createWalletClient, formatUnits, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { loadConfig, required, rpcUrlFor } from "@payee-check/config";
-import { ensContextFromConfig } from "@payee-check/ens";
+import { billingAgentClaim, ensContextFromConfig } from "@payee-check/ens";
 import { type Prepared, chainDeps, prepare } from "./prepare.js";
 import { PayerRefusal } from "./refusal.js";
-import { submit } from "./submit.js";
+import { signApproval, submit } from "./submit.js";
 
 const envFile = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -36,6 +36,11 @@ const payerAccount = privateKeyToAccount(required(env.PAYER_PRIVATE_KEY, "PAYER_
 const approverAccount = privateKeyToAccount(required(env.APPROVER_PRIVATE_KEY, "APPROVER_PRIVATE_KEY") as Hex);
 const settlement = required(deployment.contracts.settlement, "contracts.settlement");
 const ctx = ensContextFromConfig(env, deployment);
+const claim = billingAgentClaim(deployment);
+if (!claim) {
+  console.error("deployments file has no erc8004 registry and agentId for the billing agent");
+  process.exit(2);
+}
 
 function show(p: Prepared) {
   const a = p.approval;
@@ -78,6 +83,7 @@ try {
   const prepared = await prepare(chainDeps(ctx, settlement), {
     billingName,
     invoiceId,
+    claim,
     payer: payerAccount.address,
     settlement,
     chainId: deployment.chainId,
@@ -94,10 +100,13 @@ try {
     process.exit(1);
   }
 
-  const result = await submit(prepared, {
+  const signed = await signApproval(prepared, {
+    address: approverAccount.address,
+    signTypedData: (td) => approverAccount.signTypedData(td),
+  });
+  const result = await submit(prepared, signed, {
     client: ctx.client as never,
     payer: createWalletClient({ account: payerAccount, chain: sepolia, transport: http(rpcUrlFor(env)) }),
-    approver: { address: approverAccount.address, signTypedData: (td) => approverAccount.signTypedData(td) },
   });
   for (const s of result.steps) console.log(`${s.label}: ${explorer}/tx/${s.txHash}`);
   if (result.ok) {

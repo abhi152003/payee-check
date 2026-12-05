@@ -53,7 +53,10 @@ function deps(over: Partial<PrepareDeps> & { inv?: Invoice; vendor?: Partial<Ven
         ...over.vendor,
       };
     },
-    fetchInvoice: async () => over.inv ?? invoice(),
+    fetchInvoice: async () => {
+      calls.push("fetch");
+      return over.inv ?? invoice();
+    },
     balanceOf: async () => 20_000_000n,
     isPaid: async () => false,
     now: () => 1_000_000,
@@ -62,7 +65,14 @@ function deps(over: Partial<PrepareDeps> & { inv?: Invoice; vendor?: Partial<Ven
   return { d, calls };
 }
 
-const opts = { billingName: BILLING, invoiceId: "INV-001", payer: PAYER, settlement: SETTLEMENT, chainId: 11155111 };
+const opts = {
+  billingName: BILLING,
+  invoiceId: "INV-001",
+  claim: { chainId: 11155111, registry: REGISTRY, agentId: 11689n },
+  payer: PAYER,
+  settlement: SETTLEMENT,
+  chainId: 11155111,
+};
 
 async function refusal(p: Promise<unknown>): Promise<PayerRefusal> {
   try {
@@ -88,7 +98,7 @@ describe("prepare", () => {
       payer: PAYER,
     });
     expect(p.conflicts).toEqual([]);
-    expect(calls).toEqual([`agent:${BILLING}`, "verify:11689", `vendor:${VENDOR}`]);
+    expect(calls).toEqual([`agent:${BILLING}`, "verify:11689", "fetch", `vendor:${VENDOR}`]);
     expect(p.typedData.domain).toEqual({
       name: "PayeeSettlement",
       version: "1",
@@ -104,12 +114,17 @@ describe("prepare", () => {
     expect(calls).toEqual([]);
   });
 
-  it("refuses when the ENSIP-25 check fails", async () => {
+  it("refuses when the ENSIP-25 check fails, before fetching any invoice", async () => {
     const { d, calls } = deps({ verified: false });
     const e = await refusal(prepare(d, opts));
     expect(e.code).toBe("AGENT_UNVERIFIED");
     expect(e.message).toContain("no ENSIP-25 record");
-    expect(calls).not.toContain(`vendor:${VENDOR}`);
+    expect(calls).not.toContain("fetch");
+  });
+
+  it("refuses an invoice that names a different agent than the one verified", async () => {
+    const { d } = deps({ inv: invoice({ agent: { chainId: 11155111, registry: REGISTRY, agentId: "1" } }) });
+    expect((await refusal(prepare(d, opts))).code).toBe("AGENT_MISMATCH");
   });
 
   it("reports a payTo conflict and still pays the ENS address", async () => {

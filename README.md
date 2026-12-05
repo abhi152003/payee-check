@@ -109,6 +109,9 @@ pnpm --filter @payee-check/payer-agent pay billing.payeecheck-vendor.eth INV-001
 pnpm --filter @payee-check/payer-agent pay billing.payeecheck-vendor.eth INV-003 --dry-run
 ```
 
+The billing agent's ERC-8004 claim comes from `deployments/sepolia.json` and
+is checked against ENS before any invoice is fetched.
+
 Options: `--yes` skips the prompt, `--dry-run` stops before signing,
 `--expiry-minutes N` sets the approval expiry (default 60). It needs
 `PAYER_PRIVATE_KEY` and `APPROVER_PRIVATE_KEY` in `.env`, and the vendor agent
@@ -125,6 +128,26 @@ Refused [INVOICE_NOT_FOUND]: No invoice INV-404. Known invoices: INV-001, INV-00
 Refused [NOT_A_BILLING_NAME]: payeecheck-vendor.eth is not a billing agent name; ...
 Refused [ENS_RECORD]: nobody.payeecheck-vendor.eth: "agent-context" is not set
 ```
+
+## Demo
+
+```bash
+pnpm --filter @payee-check/vendor-agent start   # in another terminal
+pnpm demo                                        # add --save to write docs/demo-run.md
+```
+
+Runs all five cases on Sepolia and prints a pass or fail line with an explorer
+link for each. It restores the state it changes, so it can be run back to back.
+Latest output: [docs/demo-run.md](docs/demo-run.md).
+
+1. Allowed: verified agent, INV-001 paid to the vendor's ENS address
+2. The agent key can move its MCP endpoint, but `setAddress` on the vendor
+   reverts
+3. Stale approval: the vendor address changes after signing, `settle` reverts
+   with `AddressChanged` and no USDC moves
+4. INV-003's `payTo` is reported and ignored; only the ENS address is paid
+5. With the `agent-registration` record cleared, the payer refuses before
+   fetching any invoice
 
 ## Settlement contract
 

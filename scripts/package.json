@@ -21,6 +21,7 @@
     "@modelcontextprotocol/sdk": "1.32.2",
     "@payee-check/config": "workspace:*",
     "@payee-check/ens": "workspace:*",
+    "@payee-check/payer-agent": "workspace:*",
     "viem": "^2.58.8"
   }
 }

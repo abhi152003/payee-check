@@ -72,6 +72,7 @@ export async function prepare(
   opts: {
     billingName: string;
     invoiceId: string;
+    claim: AgentClaim;
     payer: Address;
     settlement: Address;
     chainId: number;
@@ -88,16 +89,25 @@ export async function prepare(
   const vendorName = parentName(billingName);
 
   const agent = await ens(deps.resolveAgent(billingName));
-  const invoice = await deps.fetchInvoice(agent.mcpEndpoint, opts.invoiceId);
-
-  const claim: AgentClaim = {
-    chainId: invoice.agent.chainId,
-    registry: invoice.agent.registry,
-    agentId: BigInt(invoice.agent.agentId),
-  };
-  const verification = await ens(deps.verifyAgent(billingName, claim));
+  const verification = await ens(deps.verifyAgent(billingName, opts.claim));
   if (!verification.ok) {
-    throw new PayerRefusal("AGENT_UNVERIFIED", `${billingName} failed the ENSIP-25 check: ${verification.reason}`);
+    throw new PayerRefusal(
+      "AGENT_UNVERIFIED",
+      `${billingName} failed the ENSIP-25 check, so no invoice was fetched: ${verification.reason}`,
+    );
+  }
+
+  const invoice = await deps.fetchInvoice(agent.mcpEndpoint, opts.invoiceId);
+  const said = invoice.agent;
+  if (
+    said.chainId !== opts.claim.chainId ||
+    !isAddressEqual(said.registry, opts.claim.registry) ||
+    BigInt(said.agentId) !== opts.claim.agentId
+  ) {
+    throw new PayerRefusal(
+      "AGENT_MISMATCH",
+      `invoice names agent #${said.agentId} on ${said.registry}, but ${billingName} was verified as #${opts.claim.agentId}`,
+    );
   }
 
   if (normalize(invoice.vendor) !== vendorName) {

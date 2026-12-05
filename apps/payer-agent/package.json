@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/lib.ts"
+  },
   "scripts": {
     "start": "tsx src/index.ts",
     "pay": "tsx src/index.ts pay",
