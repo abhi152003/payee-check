@@ -20,6 +20,8 @@ export const explorer = "https://sepolia.etherscan.io";
 
 export const settlement = required(deployment.contracts.settlement, "contracts.settlement") as Address;
 export const usdc = required(deployment.tokens.usdc, "tokens.usdc") as Address;
+export const weth = required(deployment.tokens.weth, "tokens.weth") as Address;
+export const quoterV2 = required(deployment.uniswap.quoterV2, "uniswap.quoterV2") as Address;
 export const vendorResolver = required(deployment.resolvers.vendor, "resolvers.vendor") as Address;
 export const billingResolver = required(deployment.resolvers.billing, "resolvers.billing") as Address;
 export const claim = (() => {

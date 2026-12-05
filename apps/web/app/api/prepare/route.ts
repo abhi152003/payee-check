@@ -1,7 +1,7 @@
-import { isAddress } from "viem";
+import { isAddress, isAddressEqual } from "viem";
 import { PayerRefusal, chainDeps, prepare } from "@payee-check/payer-agent";
-import { claim, deployment, ensCtx, settlement } from "../../../lib/server/chain";
-import { demoPayer, treasurerUsdc, validSession } from "../../../lib/server/demo-payer";
+import { claim, deployment, ensCtx, publicClient, quoterV2, settlement, weth } from "../../../lib/server/chain";
+import { ETH_TOP_UP, demoPayer, treasurerUsdc, validSession } from "../../../lib/server/demo-payer";
 import { type PrepareResponse, toApprovalJson } from "../../../lib/types";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,7 @@ export async function POST(req: Request): Promise<Response> {
     invoiceId?: string;
     payer?: string;
     session?: string;
+    payWith?: string;
   };
   const { billingName, invoiceId } = body;
   const demo = validSession(body.session);
@@ -21,10 +22,13 @@ export async function POST(req: Request): Promise<Response> {
     return Response.json({ ok: false, code: "BAD_REQUEST", message: "billingName, invoiceId and payer are required" }, { status: 400 });
   }
   try {
-    const deps = chainDeps(ensCtx, settlement);
+    const swap = demo && body.payWith === "weth";
+    const deps = chainDeps(ensCtx, settlement, quoterV2);
     if (demo) {
       const own = deps.balanceOf;
-      deps.balanceOf = async (token, owner) => (await own(token, owner)) + (await treasurerUsdc());
+      deps.balanceOf = async (token, owner) =>
+        (await own(token, owner)) +
+        (isAddressEqual(token, weth) ? await publicClient.getBalance({ address: owner }) + ETH_TOP_UP : await treasurerUsdc());
     }
     const p = await prepare(deps, {
       billingName,
@@ -34,6 +38,7 @@ export async function POST(req: Request): Promise<Response> {
       settlement,
       chainId: deployment.chainId,
       expirySeconds: 1800,
+      ...(swap ? { payWith: { token: weth, symbol: "WETH", decimals: 18, slippageBps: 100 } } : {}),
     });
     const res: PrepareResponse = {
       ok: true,
@@ -64,6 +69,16 @@ export async function POST(req: Request): Promise<Response> {
         approval: toApprovalJson(p.approval),
         settlement: p.settlement,
         chainId: p.chainId,
+        swap: p.swap
+          ? {
+              tokenIn: p.swap.tokenIn,
+              symbol: "WETH",
+              decimals: 18,
+              quotedIn: p.swap.quotedIn.toString(),
+              maxAmountIn: p.swap.maxAmountIn.toString(),
+              fee: p.swap.fee,
+            }
+          : null,
       },
     };
     return Response.json(res);

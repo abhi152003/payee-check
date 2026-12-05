@@ -11,6 +11,7 @@ const LONG_VENDOR = "northwind-industries-holdings-international.eth";
 const LONG_BILLING = `accounts-receivable-and-collections.${LONG_VENDOR}`;
 
 const base = (over: Partial<PreparedView>): PreparedView => ({
+  swap: null,
   billingName: LONG_BILLING,
   vendorName: LONG_VENDOR,
   agent: {

@@ -1,15 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const ITEM_LIMIT = 20;
-import {
-  type Address,
-  type EIP1193Provider,
-  createPublicClient,
-  createWalletClient,
-  custom,
-} from "viem";
+import { type Address, createPublicClient, createWalletClient, custom } from "viem";
 import { sepolia } from "viem/chains";
 import { approvalTypedData } from "@payee-check/payer-agent/settlement";
 import { submit } from "@payee-check/payer-agent/submit";
@@ -22,16 +16,12 @@ import {
 } from "../lib/types";
 import { payFixture } from "../lib/dev-fixtures";
 import { readFixture } from "../lib/dev-toggle";
-import { Addr, Button, Tx, ethFmt, postJson, short, usdcFmt } from "../lib/ui";
+import { usePayer } from "../lib/payer";
+import { Addr, Button, Tx, ethFmt, postJson, short, smallFmt, usdcFmt } from "../lib/ui";
 
 type Mode = "demo" | "wallet";
+type PayWith = "usdc" | "weth";
 type DemoPayer = { address: Address; usdc: string; eth: string };
-
-declare global {
-  interface Window {
-    ethereum?: EIP1193Provider;
-  }
-}
 
 function newSession() {
   return crypto.randomUUID();
@@ -51,10 +41,11 @@ function loadSession(): string {
 
 export function PayApp({ config }: { config: AppConfig }) {
   const ex = config.explorer;
-  const [mode, setMode] = useState<Mode>("demo");
+  const { demo: demoOn, wallet } = usePayer();
+  const mode: Mode = demoOn ? "demo" : "wallet";
+  const [payWith, setPayWith] = useState<PayWith>("usdc");
   const [session, setSession] = useState<string | null>(null);
   const [demo, setDemo] = useState<DemoPayer | null>(null);
-  const [wallet, setWallet] = useState<Address | null>(null);
   const [billingName, setBillingName] = useState(config.billingName);
   const [invoiceId, setInvoiceId] = useState(config.invoices[0] ?? "INV-001");
   const [checking, setChecking] = useState(false);
@@ -98,6 +89,16 @@ export function PayApp({ config }: { config: AppConfig }) {
     setError(null);
   };
 
+  const payerKey = `${mode}:${wallet ?? ""}`;
+  const lastPayer = useRef(payerKey);
+  useEffect(() => {
+    if (lastPayer.current === payerKey) return;
+    lastPayer.current = payerKey;
+    setPrep(null);
+    setResult(null);
+    setError(null);
+  }, [payerKey]);
+
   function freshSession() {
     const n = newSession();
     try {
@@ -107,26 +108,6 @@ export function PayApp({ config }: { config: AppConfig }) {
     setDemo(null);
     reset();
     void refreshDemo(n);
-  }
-
-  async function connect() {
-    setError(null);
-    const eth = window.ethereum;
-    if (!eth) {
-      setError(
-        "No browser wallet found. Use the demo payer, or open this page in a browser with a wallet.",
-      );
-      return;
-    }
-    const client = createWalletClient({
-      chain: sepolia,
-      transport: custom(eth),
-    });
-    const [a] = await client.requestAddresses();
-    if (!a) return;
-    await client.switchChain({ id: sepolia.id }).catch(() => undefined);
-    setWallet(a);
-    reset();
   }
 
   async function check() {
@@ -143,7 +124,7 @@ export function PayApp({ config }: { config: AppConfig }) {
     setResult(null);
     setError(null);
     try {
-      const who = mode === "demo" ? { session } : { payer };
+      const who = mode === "demo" ? { session, payWith } : { payer };
       setPrep(
         await postJson<PrepareResponse>("/api/prepare", {
           billingName,
@@ -167,6 +148,7 @@ export function PayApp({ config }: { config: AppConfig }) {
           await postJson<PayResult>("/api/demo-pay", {
             session,
             approval: p.approval,
+            swap: p.swap,
           }),
         );
         if (session) void refreshDemo(session);
@@ -217,75 +199,64 @@ export function PayApp({ config }: { config: AppConfig }) {
 
       <div className="stack">
         <section className="card">
-          <div
-            className="row-between"
-            style={{ marginBottom: "var(--space-4)" }}
-          >
+          <div className="row-between" style={{ marginBottom: "var(--space-4)" }}>
             <span className="eyebrow">Payer</span>
-            <div className="seg" role="group" aria-label="Payer">
-              <button
-                aria-pressed={mode === "demo"}
-                onClick={() => (setMode("demo"), reset())}
-              >
-                Demo payer
-              </button>
-              <button
-                aria-pressed={mode === "wallet"}
-                onClick={() => (setMode("wallet"), reset())}
-              >
-                My wallet
-              </button>
-            </div>
+            <span className={`badge ${mode === "demo" ? "plain" : wallet ? "ok" : "plain"}`}>
+              {mode === "demo" ? "Demo mode" : wallet ? "Your wallet" : "Not connected"}
+            </span>
           </div>
           {mode === "demo" ? (
-            <div className="row-between" style={{ alignItems: "flex-start" }}>
+            <>
+              <div className="row-between" style={{ alignItems: "flex-start" }}>
+                <dl className="kv small">
+                  <dt>Address</dt>
+                  <dd>
+                    {demo ? (
+                      <Addr a={demo.address} explorer={ex} />
+                    ) : (
+                      <span className="muted">Loading…</span>
+                    )}
+                  </dd>
+                  <dt>Balance</dt>
+                  <dd className="num">
+                    {demo ? (
+                      <>
+                        <span className="nowrap">{usdcFmt(demo.usdc)}</span> ·{" "}
+                        <span className="nowrap">{ethFmt(demo.eth)}</span>
+                      </>
+                    ) : (
+                      "…"
+                    )}
+                  </dd>
+                  <dt>Approver</dt>
+                  <dd className="muted">Demo key</dd>
+                </dl>
+                <Button size="sm" onClick={freshSession}>
+                  New session
+                </Button>
+              </div>
+              <p className="xs muted" style={{ marginTop: "var(--space-3)" }}>
+                A test wallet we fund for you. Turn off demo mode at the top to pay from your own wallet.
+              </p>
+            </>
+          ) : wallet ? (
+            <>
               <dl className="kv small">
                 <dt>Address</dt>
                 <dd>
-                  {demo ? (
-                    <Addr a={demo.address} explorer={ex} />
-                  ) : (
-                    <span className="muted">Loading…</span>
-                  )}
-                </dd>
-                <dt>Balance</dt>
-                <dd className="num">
-                  {demo ? (
-                    <>
-                      <span className="nowrap">{usdcFmt(demo.usdc)}</span> ·{" "}
-                      <span className="nowrap">{ethFmt(demo.eth)}</span>
-                    </>
-                  ) : (
-                    "…"
-                  )}
+                  <Addr a={wallet} explorer={ex} />
                 </dd>
                 <dt>Approver</dt>
-                <dd className="muted">
-                  Demo key
-                </dd>
+                <dd>Your wallet</dd>
+                <dt>Network</dt>
+                <dd>Sepolia</dd>
               </dl>
-              <Button size="sm" onClick={freshSession}>
-                New session
-              </Button>
-            </div>
+              <p className="xs muted" style={{ marginTop: "var(--space-3)" }}>
+                You sign and pay. You'll need Sepolia ETH for gas and Sepolia USDC.
+              </p>
+            </>
           ) : (
-            <div className="row-between">
-              {wallet ? (
-                <span className="small">
-                  Connected <Addr a={wallet} explorer={ex} />
-                </span>
-              ) : (
-                <Button onClick={connect}>Connect wallet</Button>
-              )}
-              <span className="muted small">
-                Needs Sepolia USDC and ETH.
-              </span>
-            </div>
-          )}
-          {mode === "demo" && (
-            <p className="xs muted" style={{ marginTop: "var(--space-3)" }}>
-              No wallet needed. Test USDC is funded for you.
-            </p>
+            <p className="small muted">Connect a wallet at the top right to pay with your own Sepolia USDC.</p>
           )}
         </section>
 
@@ -336,17 +307,32 @@ export function PayApp({ config }: { config: AppConfig }) {
               Check invoice
             </Button>
           </form>
-          <div className="chips" style={{ marginTop: "var(--space-3)" }}>
-            {config.invoices.map((id) => (
-              <button
-                key={id}
-                className="chip"
-                aria-pressed={invoiceId === id}
-                onClick={() => setInvoiceId(id)}
-              >
-                {id}
-              </button>
-            ))}
+          <div className="row-between" style={{ marginTop: "var(--space-3)" }}>
+            <div className="chips">
+              {config.invoices.map((id) => (
+                <button
+                  key={id}
+                  className="chip"
+                  aria-pressed={invoiceId === id}
+                  onClick={() => setInvoiceId(id)}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+            {mode === "demo" && (
+              <div className="row" style={{ gap: "var(--space-2)" }}>
+                <span className="small muted">Pay with</span>
+                <div className="seg" role="group" aria-label="Pay with">
+                  <button aria-pressed={payWith === "usdc"} onClick={() => (setPayWith("usdc"), reset())}>
+                    USDC
+                  </button>
+                  <button aria-pressed={payWith === "weth"} onClick={() => (setPayWith("weth"), reset())}>
+                    WETH
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -451,6 +437,17 @@ function Prepared({
                   : "no payment-preference set"}
               </div>
             </dd>
+            {p.swap && (
+              <>
+                <dt>You spend</dt>
+                <dd>
+                  Up to {smallFmt(p.swap.maxAmountIn, p.swap.decimals, p.swap.symbol)}
+                  <div className="muted xs">
+                    Swapped on Uniswap v3 ({p.swap.fee / 10_000}% pool). Unused WETH comes back.
+                  </div>
+                </dd>
+              </>
+            )}
           </dl>
         </section>
       </div>
@@ -561,7 +558,9 @@ function Prepared({
               Approve {usdcFmt(a.amount)} to {short(a.recipient)}
             </strong>
             <span className="small muted">
-              We look up the vendor's name again before paying.
+              {p.swap
+                ? "Your WETH is swapped on Uniswap and paid in one go. We look up the vendor's name again first."
+                : "We look up the vendor's name again before paying."}
             </span>
           </div>
           <Button
@@ -584,6 +583,11 @@ function Prepared({
               {usdcFmt(a.amount)} paid to {p.vendorName}
             </strong>
           </div>
+          {p.swap && result.spent && (
+            <p className="small">
+              You spent {smallFmt(result.spent, p.swap.decimals, p.swap.symbol)} through Uniswap. The rest came back.
+            </p>
+          )}
           <Steps
             steps={result.steps}
             ex={ex}

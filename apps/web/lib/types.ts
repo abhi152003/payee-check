@@ -47,6 +47,16 @@ export type PreparedView = {
   approval: ApprovalJson;
   settlement: Address;
   chainId: number;
+  swap: SwapView | null;
+};
+
+export type SwapView = {
+  tokenIn: Address;
+  symbol: string;
+  decimals: number;
+  quotedIn: string;
+  maxAmountIn: string;
+  fee: number;
 };
 
 export type Refusal = { ok: false; code: string; message: string };
@@ -56,7 +66,7 @@ export type PrepareResponse = { ok: true; prepared: PreparedView } | Refusal;
 export type Step = { label: string; txHash: Hex };
 
 export type PayResult =
-  | { ok: true; txHash: Hex; steps: Step[] }
+  | { ok: true; txHash: Hex; steps: Step[]; spent?: string }
   | { ok: false; error: string; args: string[]; steps: Step[]; txHash?: Hex };
 
 export type AppConfig = {

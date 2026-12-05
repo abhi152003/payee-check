@@ -1059,3 +1059,131 @@ details summary {
     animation-duration: 1.6s;
   }
 }
+
+.top-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.switch[aria-checked="true"] {
+  color: var(--ink);
+}
+
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--line-strong);
+  transition: background-color var(--dur-fast) ease;
+  flex-shrink: 0;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 160ms var(--ease-out);
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--accent);
+}
+
+.switch[aria-checked="true"] .switch-knob {
+  transform: translateX(14px);
+}
+
+.switch:active .switch-knob {
+  transform: scale(0.92);
+}
+
+.switch[aria-checked="true"]:active .switch-knob {
+  transform: translateX(14px) scale(0.92);
+}
+
+.wallet-chip {
+  gap: var(--space-2);
+}
+
+.wallet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--ok);
+}
+
+.top-note {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--bad-line);
+  border-radius: var(--radius-md);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-sm);
+}
+
+.top .nav {
+  margin-right: auto;
+  margin-left: var(--space-4);
+}
+
+@media (max-width: 720px) {
+  .top {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .top .nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .switch-label-long {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-knob {
+    transition: none;
+  }
+  .switch:active .switch-knob {
+    transform: none;
+  }
+  .switch[aria-checked="true"]:active .switch-knob {
+    transform: translateX(14px);
+  }
+}

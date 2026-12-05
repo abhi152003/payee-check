@@ -31,6 +31,12 @@ export const ethFmt = (v: string | bigint) => {
   return `${groupInt(`${i}.${(f + "0000").slice(0, 4)}`)} ETH`;
 };
 
+export const smallFmt = (v: string | bigint, decimals: number, symbol: string) => {
+  const [i, f = ""] = formatUnits(BigInt(v), decimals).split(".");
+  const frac = f.slice(0, 8).replace(/0+$/, "");
+  return `${groupInt(i ?? "0")}${frac ? `.${frac}` : ""} ${symbol}`;
+};
+
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = (await r.json()) as T & { error?: string };

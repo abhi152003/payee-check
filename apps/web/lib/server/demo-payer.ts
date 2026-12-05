@@ -1,6 +1,11 @@
-import { type Hex, concat, erc20Abi, keccak256, parseEther, toHex } from "viem";
+import { type Hex, concat, erc20Abi, keccak256, parseAbi, parseEther, toHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { accountOf, keyOf, publicClient, usdc, walletOf } from "./chain";
+import { accountOf, keyOf, publicClient, usdc, walletOf, weth } from "./chain";
+
+const wethAbi = parseAbi(["function deposit() payable"]);
+
+export const wethOf = (a: Hex) =>
+  publicClient.readContract({ address: weth, abi: erc20Abi, functionName: "balanceOf", args: [a] });
 
 export const ETH_MIN = parseEther("0.002");
 export const ETH_TOP_UP = parseEther("0.004");
@@ -49,6 +54,19 @@ export async function ensureFunds(session: string, amount: bigint) {
     await publicClient.waitForTransactionReceipt({ hash: h });
     steps.push({ label: "treasurer sends gas", txHash: h });
     await until(async () => (await publicClient.getBalance({ address: account.address })) >= ETH_MIN);
+  }
+  return steps;
+}
+
+export async function ensureWeth(session: string, amount: bigint) {
+  const steps = await ensureFunds(session, 0n);
+  const { account, wallet } = demoPayer(session);
+  const held = await wethOf(account.address);
+  if (held < amount) {
+    const h = await wallet.writeContract({ address: weth, abi: wethAbi, functionName: "deposit", value: amount - held });
+    await publicClient.waitForTransactionReceipt({ hash: h });
+    steps.push({ label: "demo payer wraps ETH", txHash: h });
+    await until(async () => (await wethOf(account.address)) >= amount);
   }
   return steps;
 }

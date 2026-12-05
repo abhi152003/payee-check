@@ -216,6 +216,23 @@ The payer can hold WETH and still pay a USDC invoice. The vendor receives
 the token its `payment-preference` names, at the address its ENS name
 resolves to; the payer only spends WETH.
 
+On the website, pick "Pay with: WETH" on the Pay page before "Check
+invoice". The demo payer wraps a little ETH and pays through the same
+contract.
+
+Where the Uniswap code is:
+
+- [`settleWithSwap`](https://github.com/abhi152003/payee-check/blob/main/contracts/src/PayeeSettlement.sol#L82): checks the
+  signed approval, re-resolves the vendor's ENS name, then calls
+  SwapRouter02 [`exactOutputSingle`](https://github.com/abhi152003/payee-check/blob/main/contracts/src/PayeeSettlement.sol#L95)
+  with the vendor as recipient, and refunds unused input
+- [`uniswapQuoter`](https://github.com/abhi152003/payee-check/blob/main/apps/payer-agent/src/swap.ts#L13): QuoterV2
+  `quoteExactOutputSingle` at every fee tier, cheapest pool wins
+- [`withSlippage`](https://github.com/abhi152003/payee-check/blob/main/apps/payer-agent/src/swap.ts#L36): caps the input at the
+  quote plus the slippage allowance
+- [`/api/demo-pay`](https://github.com/abhi152003/payee-check/blob/main/apps/web/app/api/demo-pay/route.ts): the website's
+  WETH path
+
 ```bash
 pnpm --filter @payee-check/scripts wrap-eth 0.001                                     # wraps ETH into WETH for the payer key
 pnpm --filter @payee-check/payer-agent pay billing.payeecheck-vendor.eth INV-001 --pay-with weth
@@ -231,6 +248,10 @@ INV-001 paid this way on Sepolia:
 [0x268a6b8d…](https://sepolia.etherscan.io/tx/0x268a6b8d11d719cc04c6b12bf9bc18a326ffdeb68f049157e71a54ba9415d5d3).
 The vendor received 2.5 USDC; the payer spent 0.0000534 WETH and got the
 0.00000053 WETH buffer back.
+
+Paid from the website:
+[0x9c0005a4…](https://sepolia.etherscan.io/tx/0x9c0005a4388509b72456228223d8acceb6e1f714be5f3e4c51e02ae850f299a8),
+2.5 USDC to the vendor for 0.0000535 WETH.
 
 Refusals print a code and a reason, for example:
 
