@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type Address, formatUnits } from "viem";
 
 export const short = (a: string) => (a.length > 14 ? `${a.slice(0, 8)}…${a.slice(-6)}` : a);
@@ -18,12 +19,56 @@ export function Tx({ hash, explorer, label }: { hash: string; explorer: string; 
   );
 }
 
-export const usdcFmt = (v: string | bigint) => `${formatUnits(BigInt(v), 6)} USDC`;
-export const ethFmt = (v: string | bigint) => `${Number(formatUnits(BigInt(v), 18)).toFixed(4)} ETH`;
+const groupInt = (s: string) => {
+  const [i, f] = s.split(".");
+  const g = BigInt(i ?? "0").toLocaleString("en-GB");
+  return f ? `${g}.${f}` : g;
+};
+export const usdcFmt = (v: string | bigint) => `${groupInt(formatUnits(BigInt(v), 6))} USDC`;
+export const ethFmt = (v: string | bigint) => {
+  if (BigInt(v) === 0n) return "0 ETH";
+  const [i, f = ""] = formatUnits(BigInt(v), 18).split(".");
+  return `${groupInt(`${i}.${(f + "0000").slice(0, 4)}`)} ETH`;
+};
 
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = (await r.json()) as T & { error?: string };
   if (!r.ok && j.error) throw new Error(j.error);
   return j;
+}
+
+type ButtonProps = {
+  children: ReactNode;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  variant?: "primary" | "secondary" | "ghost";
+  size?: "sm" | "md" | "lg";
+  busy?: boolean;
+  busyLabel?: ReactNode;
+  disabled?: boolean;
+};
+
+export function Button({ children, onClick, type = "button", variant = "secondary", size = "md", busy, busyLabel, disabled }: ButtonProps) {
+  const cls = ["btn", variant !== "secondary" && `btn-${variant}`, size !== "md" && `btn-${size}`].filter(Boolean).join(" ");
+  return (
+    <button type={type} className={cls} onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined}>
+      {busyLabel ? (
+        <span className="btn-labels">
+          <span aria-hidden={busy || undefined} data-shown={!busy}>
+            {children}
+          </span>
+          <span aria-hidden={!busy || undefined} data-shown={!!busy}>
+            <span className="spinner" aria-hidden="true" />
+            {busyLabel}
+          </span>
+        </span>
+      ) : (
+        <>
+          {busy && <span className="spinner" aria-hidden="true" />}
+          {children}
+        </>
+      )}
+    </button>
+  );
 }

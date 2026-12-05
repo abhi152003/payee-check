@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const LINKS = [
+  { href: "/", label: "Pay" },
+  { href: "/vendor", label: "Vendor" },
+  { href: "/how", label: "How it works" },
+];
+
 export function Nav() {
   const path = usePathname();
-  const link = (href: string, label: string) => (
-    <Link href={href} aria-current={path === href ? "page" : undefined}>
-      {label}
-    </Link>
-  );
   return (
-    <nav className="nav">
-      {link("/", "Pay")}
-      {link("/vendor", "Vendor")}
+    <nav className="nav" aria-label="Main">
+      {LINKS.map((l) => (
+        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}>
+          {l.label}
+        </Link>
+      ))}
     </nav>
   );
 }
