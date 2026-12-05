@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/lib.ts"
+    ".": "./src/lib.ts",
+    "./settlement": "./src/settlement.ts",
+    "./submit": "./src/submit.ts"
   },
   "scripts": {
     "start": "tsx src/index.ts",

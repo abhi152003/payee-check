@@ -79,6 +79,9 @@ bug, and ReentrancyGuardTransient uses transient storage.
 
 ## Scripts (`scripts/src`)
 
+Resolver write helpers (`setAddrCall`, `setTextCall`, `setDataCall`) and
+`revertReason` live in `packages/ens`, shared with the web app.
+
 Every setup script is safe to re-run. Finished steps are skipped, and results
 are written to `deployments/<chain>.json` as they land.
 
@@ -198,6 +201,31 @@ fails. `--save` writes the output to `docs/demo-run.md`.
   sent with a fixed gas limit so the revert is on chain, and the payer, old
   recipient and new recipient balances are compared before and after.
 - Cases 3 and 5 restore state in a `finally`, whether the case passed or not.
+
+## Web app (`apps/web`)
+
+A thin Next.js layer over `prepare()`, `signApproval()` and `submit()`. No
+payment logic lives in the app.
+
+- API routes run on the server: `/api/prepare`, `/api/demo-payer` (balance
+  and top-up), `/api/demo-pay`, and `/api/vendor` (records, rights, demo
+  actions). They read `.env` from the repo root and `deployments/sepolia.json`
+  through a static import, because `loadConfig` finds files through
+  `import.meta.url`, which isn't reliable once Next bundles the code.
+- Wallet mode runs `submit()` in the browser with viem over the wallet's
+  provider. The wallet is both payer and approver. If it has never set an
+  approver, `submit()` first makes it its own approver.
+- Demo payer: the key is `keccak256(PAYER_PRIVATE_KEY, "web:" + session)`,
+  with the session id kept in `localStorage`. "New session" gives a fresh
+  payer, so already-paid invoices can be paid again.
+- The rights table on `/vendor` sends each write as an eth_call from each
+  key, using the record's current value, so it reflects what the resolver
+  enforces rather than a stored list of roles.
+- Next runs with webpack (`--webpack`) and `extensionAlias`, so the workspace
+  packages' `.js` imports resolve to their `.ts` sources. Turbopack doesn't
+  do that mapping.
+- The demo action and top-up routes sign with server keys and have no auth.
+  That is fine locally; they need gating before the app is hosted (PER-190).
 
 ## ENS library (`packages/ens`)
 

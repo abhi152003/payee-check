@@ -10,7 +10,7 @@ import {
   toDataUri,
 } from "@payee-check/ens";
 import { deployment, ensCtx, env, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { resolverAbi, setDataCall, setTextCall } from "./lib/resolver.js";
+import { resolverAbi, setDataCall, setTextCall } from "@payee-check/ens";
 import { SEPOLIA_IDENTITY_REGISTRY, SEPOLIA_USDC } from "./lib/agent.js";
 
 const treasurer = walletFor("TREASURER_PRIVATE_KEY");

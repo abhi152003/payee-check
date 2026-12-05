@@ -149,6 +149,34 @@ Latest output: [docs/demo-run.md](docs/demo-run.md).
 5. With the `agent-registration` record cleared, the payer refuses before
    fetching any invoice
 
+## Web app
+
+```bash
+pnpm --filter @payee-check/vendor-agent start   # the billing agent, in another terminal
+pnpm dev                                         # http://localhost:3000; add -- --port 3010 if 3000 is taken
+```
+
+- **Pay** (`/`): enter a billing name and invoice ID. Shows the ENSIP-25
+  check, the invoice, the payout address from ENS, the token from
+  `payment-preference`, and any conflict with the invoice body. "Approve and
+  pay" signs the EIP-712 approval and settles. If the vendor address changed
+  after the approval, it shows the approved and current address side by side
+  and asks for a fresh review.
+- **Vendor** (`/vendor`): live records for the vendor and billing names, an
+  eth_call check of which key can write which record, and buttons for demo
+  cases 2, 3 and 5.
+
+The payer is either a **demo payer** (a per-browser key derived on the
+server, topped up from the treasurer, with the server-held approver key
+signing) or **your wallet**, which signs the approval and sends the
+transactions itself. Keys never reach the browser.
+
+To show all five cases: pay INV-001 (case 1); run the agent buttons on
+`/vendor` (case 2); check INV-002, change the vendor address on `/vendor` in a
+second tab, then approve (case 3) and restore it; check INV-003 (case 4);
+clear the `agent-registration` record and check any invoice (case 5), then
+restore it.
+
 ## Settlement contract
 
 `PayeeSettlement` pays a vendor only if its ENS name still resolves to the

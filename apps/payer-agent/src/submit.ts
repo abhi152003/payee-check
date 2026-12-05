@@ -24,7 +24,7 @@ export async function signApproval(prepared: Prepared, approver: Signer): Promis
 }
 
 export async function submit(
-  prepared: Prepared,
+  prepared: Pick<Prepared, "approval" | "settlement">,
   signed: SignedApproval,
   opts: { client: PublicClient; payer: WalletClient & { account: { address: Address } } },
 ): Promise<SubmitResult> {

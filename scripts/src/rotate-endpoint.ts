@@ -1,7 +1,7 @@
 import { normalize } from "viem/ens";
 import { required } from "@payee-check/config";
 import { deployment, env, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { setTextCall } from "./lib/resolver.js";
+import { setTextCall } from "@payee-check/ens";
 
 const KEY = "agent-endpoint[mcp]";
 const agent = walletFor("BILLING_AGENT_PRIVATE_KEY");

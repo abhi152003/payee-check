@@ -30,8 +30,8 @@ import {
   submit,
 } from "@payee-check/payer-agent";
 import { deployment, ensCtx, env, explorerTx, publicClient, rpcUrl, walletFor } from "./lib/chain.js";
-import { setAddrCall, setTextCall } from "./lib/resolver.js";
-import { revertReason } from "./lib/revert.js";
+import { setAddrCall, setTextCall } from "@payee-check/ens";
+import { revertReason } from "@payee-check/ens";
 
 const save = process.argv.includes("--save");
 const runId = Date.now().toString();
@@ -212,7 +212,7 @@ await runCase(2, "Agent can move its endpoint but cannot redirect payments", asy
 
   const before = await vendorAddr();
   const data = setAddrCall(vendor, agent.account.address);
-  const reason = await revertReason(agent.account.address, vendorResolver, data);
+  const reason = await revertReason(publicClient as never, agent.account.address, vendorResolver, data);
   expect(reason === "EACUnauthorizedAccountRoles", `eth_call gave ${reason ?? "success"}`);
   const hash = await agent.sendTransaction({ to: vendorResolver, data, gas: 150_000n } as never);
   const receipt = await publicClient.waitForTransactionReceipt({ hash });

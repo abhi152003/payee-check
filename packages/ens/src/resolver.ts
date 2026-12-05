@@ -1,5 +1,5 @@
 import { type Address, type Hex, encodeFunctionData, parseAbi } from "viem";
-import { dnsEncode } from "@payee-check/ens";
+import { dnsEncode } from "./name.js";
 
 export const resolverAbi = parseAbi([
   "function multicall(bytes[] calls) returns (bytes[])",

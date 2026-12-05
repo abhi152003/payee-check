@@ -1,8 +1,8 @@
 import { normalize } from "viem/ens";
 import { required } from "@payee-check/config";
 import { deployment, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { setAddrCall } from "./lib/resolver.js";
-import { revertReason } from "./lib/revert.js";
+import { setAddrCall } from "@payee-check/ens";
+import { revertReason } from "@payee-check/ens";
 
 const agent = walletFor("BILLING_AGENT_PRIVATE_KEY");
 const attacker = (process.argv[2] ?? walletFor("APPROVER_PRIVATE_KEY").account.address) as `0x${string}`;
@@ -18,7 +18,7 @@ console.log(`target   ${vendor} addr, currently ${before}`);
 console.log(`attempt  setAddress -> ${attacker}`);
 
 const data = setAddrCall(vendor, attacker);
-const reason = await revertReason(agent.account.address, vendorResolver, data);
+const reason = await revertReason(publicClient as never, agent.account.address, vendorResolver, data);
 if (reason !== "EACUnauthorizedAccountRoles") {
   console.error(`FAIL expected EACUnauthorizedAccountRoles, eth_call gave ${reason ?? "success"}`);
   process.exit(1);

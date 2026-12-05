@@ -173,7 +173,7 @@ describe("prepare", () => {
     const { d } = deps({ balanceOf: async () => 2_499_999n });
     const e = await refusal(prepare(d, opts));
     expect(e.code).toBe("INSUFFICIENT_BALANCE");
-    expect(e.message).toContain("2499999");
+    expect(e.message).toContain("2.499999 USDC; invoice needs 2.5");
   });
 
   it("refuses an invoice the payer already settled", async () => {

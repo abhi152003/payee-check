@@ -1,7 +1,7 @@
 import { type Address, formatEther, parseEther } from "viem";
 import { required } from "@payee-check/config";
 import { deployment, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { AGENT_TEXT_KEYS, resolverAbi, textSetter } from "./lib/resolver.js";
+import { AGENT_TEXT_KEYS, resolverAbi, textSetter } from "@payee-check/ens";
 
 const MIN_AGENT_BALANCE = parseEther("0.01");
 const TOP_UP = parseEther("0.02");

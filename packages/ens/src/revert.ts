@@ -1,10 +1,16 @@
-import { type Address, type Hex, BaseError, ContractFunctionRevertedError, decodeErrorResult } from "viem";
-import { publicClient } from "./chain.js";
+import {
+  type Address,
+  type Hex,
+  type PublicClient,
+  BaseError,
+  ContractFunctionRevertedError,
+  decodeErrorResult,
+} from "viem";
 import { resolverAbi } from "./resolver.js";
 
-export async function revertReason(from: Address, to: Address, data: Hex): Promise<string | null> {
+export async function revertReason(client: PublicClient, from: Address, to: Address, data: Hex): Promise<string | null> {
   try {
-    await publicClient.call({ account: from, to, data });
+    await client.call({ account: from, to, data });
     return null;
   } catch (e) {
     const raw = (e as BaseError).walk?.((x) => typeof (x as { data?: unknown }).data === "string") as

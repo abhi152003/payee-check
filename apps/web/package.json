@@ -4,17 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@payee-check/config": "workspace:*",
     "@payee-check/ens": "workspace:*",
+    "@payee-check/payer-agent": "workspace:*",
     "next": "^16.5.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.8"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

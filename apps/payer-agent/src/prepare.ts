@@ -1,4 +1,4 @@
-import { type Address, erc20Abi, isAddress, isAddressEqual, keccak256, toHex } from "viem";
+import { type Address, erc20Abi, formatUnits, isAddress, isAddressEqual, keccak256, toHex } from "viem";
 import { normalize } from "viem/ens";
 import {
   type Agent,
@@ -162,7 +162,7 @@ export async function prepare(
   if (!pick) {
     throw new PayerRefusal(
       "INSUFFICIENT_BALANCE",
-      `payer holds ${balance} base units of ${invoice.token.symbol}; invoice needs ${amount}`,
+      `payer holds ${formatUnits(balance, invoice.token.decimals)} ${invoice.token.symbol}; invoice needs ${formatUnits(amount, invoice.token.decimals)}`,
     );
   }
 

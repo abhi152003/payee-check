@@ -2,8 +2,8 @@ import { type Address, type Hex, stringToHex } from "viem";
 import { normalize } from "viem/ens";
 import { required } from "@payee-check/config";
 import { deployment, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { setAddrCall, setDataCall, setTextCall } from "./lib/resolver.js";
-import { revertReason } from "./lib/revert.js";
+import { setAddrCall, setDataCall, setTextCall } from "@payee-check/ens";
+import { revertReason } from "@payee-check/ens";
 
 const sendForbidden = !process.argv.includes("--no-send");
 const agentWallet = walletFor("BILLING_AGENT_PRIVATE_KEY");
@@ -28,7 +28,7 @@ const cases: Case[] = [
   { label: `setAddress ${billing}`, to: billingResolver, data: setAddrCall(billing, attacker), allowed: false },
 ];
 
-const simulate = (c: Case) => revertReason(agent, c.to, c.data);
+const simulate = (c: Case) => revertReason(publicClient as never, agent, c.to, c.data);
 
 async function main() {
   console.log(`billing agent ${agent}\n`);
