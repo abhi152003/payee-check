@@ -20,7 +20,6 @@ import {
   type PreparedView,
   fromApprovalJson,
 } from "../lib/types";
-import Link from "next/link";
 import { payFixture } from "../lib/dev-fixtures";
 import { readFixture } from "../lib/dev-toggle";
 import { Addr, Button, Tx, ethFmt, postJson, short, usdcFmt } from "../lib/ui";
@@ -211,14 +210,9 @@ export function PayApp({ config }: { config: AppConfig }) {
         <span className="eyebrow">Pay</span>
         <h1 className="title">Pay an invoice by ENS name</h1>
         <p className="lede">
-          The payer checks the billing agent on chain, fetches its invoice over
-          MCP, and pays only the address the vendor's own ENS name resolves to.
-          The agent can't change that address.
+          We pay the address on the vendor's ENS name. The agent can't change
+          it.
         </p>
-        <div className="row small" style={{ columnGap: "var(--space-4)", rowGap: "var(--space-1)" }}>
-          <Link href="/how">How it works</Link>
-          <Link href="/vendor">Vendor records and demo cases</Link>
-        </div>
       </header>
 
       <div className="stack">
@@ -267,7 +261,7 @@ export function PayApp({ config }: { config: AppConfig }) {
                 </dd>
                 <dt>Approver</dt>
                 <dd className="muted">
-                  A server-held demo key signs the approval
+                  Demo key
                 </dd>
               </dl>
               <Button size="sm" onClick={freshSession}>
@@ -284,15 +278,13 @@ export function PayApp({ config }: { config: AppConfig }) {
                 <Button onClick={connect}>Connect wallet</Button>
               )}
               <span className="muted small">
-                Needs Sepolia USDC and ETH. Your wallet signs and pays.
+                Needs Sepolia USDC and ETH.
               </span>
             </div>
           )}
           {mode === "demo" && (
             <p className="xs muted" style={{ marginTop: "var(--space-3)" }}>
-              No wallet needed. The treasurer funds this test payer for each
-              invoice when you pay, and the vendor's payout is the treasurer, so
-              the USDC comes back.
+              No wallet needed. Test USDC is funded for you.
             </p>
           )}
         </section>
@@ -569,8 +561,7 @@ function Prepared({
               Approve {usdcFmt(a.amount)} to {short(a.recipient)}
             </strong>
             <span className="small muted">
-              Settlement re-checks {p.vendorName} on chain before any USDC
-              moves.
+              We look up the vendor's name again before paying.
             </span>
           </div>
           <Button
@@ -620,8 +611,7 @@ function Prepared({
             </div>
           </div>
           <p className="small">
-            The settlement contract checked ENS at payment time and refused. No
-            funds moved. Review the new address before approving again.
+            The address changed after you approved, so nothing was paid.
           </p>
           <Steps steps={result.steps} ex={ex} />
           <div>

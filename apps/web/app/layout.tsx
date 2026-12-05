@@ -46,7 +46,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
           <footer className="footer row-between">
             <span>Sepolia testnet demo. Not audited.</span>
-            <span>ENSv2 · ENSIP-25 · ENSIP-26 · ENSIP-31 · ERC-8004</span>
           </footer>
         </div>
         <DataToggle />

@@ -34,8 +34,8 @@ type ActionResult = { action: Action; txHash: string; status: string; signer: st
 const CASES: { n: number; title: string; note: string; actions: { action: Action; label: string; restore?: boolean }[] }[] = [
   {
     n: 2,
-    title: "The agent can't redirect payments",
-    note: "The agent key can move its own MCP endpoint. Its attempt to change the vendor's address reverts.",
+    title: "Agent tries to change the address",
+    note: "It can update its own endpoint. Changing the vendor's address fails.",
     actions: [
       { action: "rotate", label: "Agent: move MCP endpoint" },
       { action: "redirect", label: "Agent: try to set vendor addr" },
@@ -43,8 +43,8 @@ const CASES: { n: number; title: string; note: string; actions: { action: Action
   },
   {
     n: 3,
-    title: "A stale approval can't settle",
-    note: "Check INV-002 on the Pay page, change the address here, then approve there. Restore when done.",
+    title: "Address changes after approval",
+    note: "Check INV-002 on Pay, change the address here, then approve.",
     actions: [
       { action: "change-addr", label: "Treasurer: change vendor addr" },
       { action: "restore-addr", label: "Restore vendor addr", restore: true },
@@ -52,8 +52,8 @@ const CASES: { n: number; title: string; note: string; actions: { action: Action
   },
   {
     n: 5,
-    title: "Unverified agents get nothing",
-    note: "Clear the ENSIP-25 record, then check any invoice on the Pay page. Restore when done.",
+    title: "Agent isn't verified",
+    note: "Clear the record, then check an invoice on Pay.",
     actions: [
       { action: "clear-registration", label: "Treasurer: clear agent-registration" },
       { action: "restore-registration", label: "Restore agent-registration", restore: true },
@@ -129,10 +129,9 @@ export function VendorApp({ config }: { config: AppConfig }) {
     <main className="stack-lg">
       <header className="page-head">
         <span className="eyebrow">Vendor</span>
-        <h1 className="title">Vendor records and demo cases</h1>
+        <h1 className="title">Records and demo cases</h1>
         <p className="lede">
-          Live ENS records for the vendor and its billing agent, which key can write what, and buttons for the demo
-          cases. Every button sends a real Sepolia transaction, which takes 15 to 60 seconds.
+          Each button sends a real Sepolia transaction. It takes 15 to 60 seconds.
         </p>
       </header>
 
