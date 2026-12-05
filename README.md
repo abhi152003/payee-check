@@ -1,13 +1,90 @@
 # Payee Check
 
-Pay a vendor's agent by ENS name. The vendor's billing agent can speak for the vendor but cannot redirect the vendor's money, and a payment approved for one address cannot settle to another.
+Pay a vendor's AI billing agent by ENS name without trusting the agent with
+the money. The vendor gives its billing agent an ENS subname and scoped ENSv2
+resolver roles: the agent can publish where to reach it and issue invoices,
+but it holds no role on the vendor's address record, so it cannot redirect
+payments. The payer checks the agent's ERC-8004 identity through ENSIP-25
+before fetching anything, ignores any payout address in the invoice body, and
+pays through a settlement contract that re-resolves the vendor's ENS name at
+the moment of payment. If the vendor's address changed after a human approved
+the payment, settlement reverts and no funds move.
 
-ETHGlobal Agentic Markets, ENS track.
+ETHGlobal Agentic Markets, ENS track (and Uniswap, for paying with WETH).
 
-Live demo on Sepolia: https://payee-check-web.vercel.app (pay page) and
-https://payee-check-web.vercel.app/vendor (records and demo buttons). The
-billing agent's MCP server is hosted at https://payee-check-vendor.vercel.app/mcp,
-and `agent-endpoint[mcp]` on `billing.payeecheck-vendor.eth` points there.
+## Live demo
+
+Sepolia, nothing to install:
+
+- Pay: https://payee-check-web.vercel.app
+- Vendor records and demo buttons: https://payee-check-web.vercel.app/vendor
+- Billing agent MCP server: https://payee-check-vendor.vercel.app/mcp, found
+  through `agent-endpoint[mcp]` on `billing.payeecheck-vendor.eth`
+
+The "Demo payer" option uses a per-browser test key funded by the treasurer,
+so no wallet is needed. "My wallet" signs and pays from your own Sepolia
+wallet.
+
+## ENS records and roles
+
+All on Sepolia ENSv2. Each name has its own PermissionedResolver, because a
+resolver role covers a record key on every name that resolver serves.
+
+| Name | Resolver | Record | Value | Who can write it |
+| -- | -- | -- | -- | -- |
+| `payeecheck-vendor.eth` | `0xeef521A77890af6fa667d5005564b2cb9D7Ef4bB` | `addr` (60) | `0x5bc6…b309`, the vendor's payout | Treasurer only |
+| `payeecheck-vendor.eth` | same | `payment-preference` (ENSIP-31 data record) | Sepolia USDC, then Sepolia ETH | Treasurer only |
+| `billing.payeecheck-vendor.eth` | `0x6F5d6Fc15464F81a5e2B25595Db977aE77f55E89` | `agent-context` (ENSIP-26) | What the agent does and can't do | Treasurer, billing agent |
+| `billing.payeecheck-vendor.eth` | same | `agent-endpoint[mcp]` (ENSIP-26) | `https://payee-check-vendor.vercel.app/mcp` | Treasurer, billing agent |
+| `billing.payeecheck-vendor.eth` | same | `agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11689]` (ENSIP-25) | `1` | Treasurer only |
+| `billing.payeecheck-vendor.eth` | same | `addr` (60) | `0xDf6D…2512`, the agent's key | Treasurer only |
+| `payeecheck-payer.eth` | `0xecabd0E8AD3D79945A7beD77E59d31AAA2fCD653` | `addr` (60) | `0x14f2…1D3c`, the payer | Treasurer only |
+
+The billing agent's key holds exactly two roles: `setText` for
+`agent-endpoint[mcp]` and `agent-context`, on the billing resolver. The
+treasurer holds every role on all three resolvers. `billing.<vendor>` lives
+in a UserRegistry under the vendor name, so it expires with its parent.
+
+The billing agent is ERC-8004 agent #11689 in the Sepolia Identity Registry
+`0x8004A818BFB912233c491871b3d84c89A494BD9e`. Its registration file lists an
+`ENS` service pointing back at `billing.payeecheck-vendor.eth`, and the
+ENSIP-25 record above points the other way. The payer only trusts the agent
+when both links agree.
+
+## Contracts and demo transactions
+
+| Contract | Address |
+| -- | -- |
+| `PayeeSettlement` | [`0xCd19a6ED57422851F03BA5e7A7B63704A9bAEB7f`](https://sepolia.etherscan.io/address/0xCd19a6ED57422851F03BA5e7A7B63704A9bAEB7f), verified on [Sourcify](https://sourcify.dev/#/lookup/0xCd19a6ED57422851F03BA5e7A7B63704A9bAEB7f) |
+| ERC-8004 Identity Registry | [`0x8004A818BFB912233c491871b3d84c89A494BD9e`](https://sepolia.etherscan.io/address/0x8004A818BFB912233c491871b3d84c89A494BD9e) |
+| Sepolia USDC | [`0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238`](https://sepolia.etherscan.io/address/0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238) |
+| Uniswap SwapRouter02 | [`0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E`](https://sepolia.etherscan.io/address/0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E) |
+
+From the latest `pnpm demo --save` run ([full output](docs/demo-run.md)):
+
+| Case | What it shows | Transaction |
+| -- | -- | -- |
+| 1. Allowed | Verified agent, INV-001 paid 2.5 USDC to the vendor's ENS address | [0x4dfa74de…](https://sepolia.etherscan.io/tx/0x4dfa74de1f2e68b37c587ef6a1986a986fce2ed5c19245c1cbf666a4be1abb77) |
+| 2. Agent can't redirect | Agent key moves its MCP endpoint ([0xdbe9d810…](https://sepolia.etherscan.io/tx/0xdbe9d810c1b24814df812fe5106d2421cc9f552068a348424e8fc431fa7b26d9)), then its `setAddress` on the vendor reverts with `EACUnauthorizedAccountRoles` | [0x845664a0…](https://sepolia.etherscan.io/tx/0x845664a04baf9a3094ba7df640ed9de8953e77e86ff7e45fec722edad467b301) |
+| 3. Stale approval | Vendor addr changes after signing ([0xfdc1a552…](https://sepolia.etherscan.io/tx/0xfdc1a552a260c44c3229f895c1b270a7e106363a0dff94124514ef624db2b792)); `settle` reverts with `AddressChanged`, no USDC moves | [0xfa2d094e…](https://sepolia.etherscan.io/tx/0xfa2d094e4dc89323d73a9a08081a549ef89cbf8d481bc352d3eaa1e5fe8086f7) |
+| 4. Invoice address ignored | INV-003's `payTo` (`0x…BAdBEEF`) is reported; 12 USDC goes to the ENS address | [0xb6ab6727…](https://sepolia.etherscan.io/tx/0xb6ab67273f749ceeae585e170643f40d0a819d02f74982cf6d31ccedf282f295) |
+| 5. Unverified agent | `agent-registration` cleared ([0x708d8b97…](https://sepolia.etherscan.io/tx/0x708d8b97c18d779e59d7a30f47327c2024f92ae2cafece70f7813a5eeb7bf590)); payer refuses with `AGENT_UNVERIFIED` before fetching any invoice | no payment sent |
+| Uniswap | Payer holds only WETH; vendor receives exactly 2.5 USDC through an exact-output swap | [0x268a6b8d…](https://sepolia.etherscan.io/tx/0x268a6b8d11d719cc04c6b12bf9bc18a326ffdeb68f049157e71a54ba9415d5d3) |
+
+## What's mocked
+
+- Invoices are synthetic JSON (`apps/vendor-agent/data/invoices.json`),
+  served over MCP and never stored on chain
+- Testnet only: Sepolia USDC and WETH, with Uniswap test pools whose prices
+  don't match mainnet. The ENS names were registered with the Sepolia
+  registrar's mock USDC
+- The treasurer key is also the vendor's payout address, so demo payments
+  cycle back to it. The web demo payer and approver keys are held by the
+  server; "My wallet" mode uses no server keys
+- No fallback from the spikes was needed: the settlement contract resolves
+  ENSv2 addresses fully on chain (`EnsAddrReader`). Off-chain (CCIP-Read)
+  records are refused rather than trusted
+- Not audited
 
 ## Layout
 
@@ -264,8 +341,8 @@ testnet only; use an encrypted Foundry keystore anywhere else.
 
 ## Specs followed
 
-ENSIP-25 and ENSIP-31 are drafts, so the versions we follow are pinned here. They
-are the texts as published on 5 December 2026.
+ENSIP-25, ENSIP-26 and ENSIP-31 are drafts, so the versions we follow are pinned
+here. They are the texts as published on 5 December 2026.
 
 - [ERC-8004](https://eips.ethereum.org/EIPS/eip-8004) Identity Registry: the public
   Sepolia deployment `0x8004A818BFB912233c491871b3d84c89A494BD9e` (AgentIdentity
@@ -273,6 +350,9 @@ are the texts as published on 5 December 2026.
   chain as a base64 `data:` URI, with an `ENS` service pointing at `billing.<vendor>`
 - [ENSIP-25](https://docs.ens.domains/ensip/25) (draft, created 2 October 2025):
   `agent-registration[<ERC-7930 registry>][<agentId>]` = `"1"` on `billing.<vendor>`
+- [ENSIP-26](https://docs.ens.domains/ensip/26) (draft, created 17 May 2025):
+  `agent-context` and `agent-endpoint[mcp]` text records on `billing.<vendor>`.
+  The payer finds the MCP server only through `agent-endpoint[mcp]`
 - [ENSIP-31](https://docs.ens.domains/ensip/31) (draft, created 10 September 2026):
   `payment-preference` data record on the vendor name, Sepolia USDC first, then
   Sepolia ETH. A malformed entry voids the whole record
