@@ -16,6 +16,7 @@ contract DeployPayeeSettlement is Script {
 
         console.log("PayeeSettlement", address(settlement));
         vm.writeJson(vm.toString(address(settlement)), path, ".contracts.settlement");
+        vm.writeJson(vm.toString(block.number), path, ".contracts.settlementFromBlock");
     }
 
     function deploy(IEnsV2Registry root) public returns (PayeeSettlement settlement) {

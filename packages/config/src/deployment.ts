@@ -40,6 +40,7 @@ export const deploymentSchema = z.object({
   }),
   contracts: z.object({
     settlement: slot(address),
+    settlementFromBlock: slot(z.number().int().nonnegative()),
   }),
 });
 

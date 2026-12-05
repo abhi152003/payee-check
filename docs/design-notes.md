@@ -104,8 +104,34 @@ are written to `deployments/<chain>.json` as they land.
   The treasurer signs, because the agent can't write `agent-registration`.
 - `check-agent` runs `verifyAgent`, `resolveAgent` and `resolveVendor`
   against Sepolia.
-- `agent-endpoint[mcp]` is a placeholder (`https://payee-check.invalid/mcp`)
-  until the MCP server is hosted (PER-186 / PER-190).
+- `agent-endpoint[mcp]` points at the local vendor agent
+  (`http://localhost:3402/mcp`) until it is hosted (PER-190).
+- `rotate-endpoint` signs with the billing agent key and only uses the scoped
+  `setText` role from PER-183. `try-redirect` checks the `eth_call` reverts
+  with `EACUnauthorizedAccountRoles`, sends it with a fixed gas limit so the
+  revert is on chain, then confirms the vendor address didn't change.
+- `check-scoped-rights` rewrites the endpoint with its current value, so it
+  never undoes a rotation.
+- `check-vendor-agent` resolves the endpoint through ENS, then calls both
+  MCP tools for every invoice.
+
+## Vendor agent (`apps/vendor-agent`)
+
+- Stateless Streamable HTTP: each POST to `/mcp` gets a fresh `McpServer` and
+  transport, with JSON responses. GET and DELETE return 405. `/health`
+  reports the agent name.
+- Invoice totals are computed from the line items in USDC base units (6
+  decimals). Each response includes:
+  - `invoiceKey = keccak256(id)`, the `invoiceId` used in the settlement
+    approval;
+  - the settlement contract address;
+  - the agent's ERC-8004 claim, so the payer can call `verifyAgent`.
+- `payTo` in an invoice body is passed through untouched. Nothing in Payee
+  Check pays it.
+- `invoice_status` reads `Settled` logs filtered by `invoiceId`. It starts at
+  `contracts.settlementFromBlock` and reads in 50,000-block chunks to stay
+  within public RPC limits.
+- Port: `VENDOR_AGENT_PORT`, default 3402.
 
 ## ENS library (`packages/ens`)
 

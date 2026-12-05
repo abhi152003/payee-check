@@ -1,7 +1,9 @@
-import { type Address, type Hex, BaseError, ContractFunctionRevertedError, decodeErrorResult, stringToHex } from "viem";
+import { type Address, type Hex, stringToHex } from "viem";
+import { normalize } from "viem/ens";
 import { required } from "@payee-check/config";
 import { deployment, explorerTx, publicClient, walletFor } from "./lib/chain.js";
-import { resolverAbi, setAddrCall, setDataCall, setTextCall } from "./lib/resolver.js";
+import { setAddrCall, setDataCall, setTextCall } from "./lib/resolver.js";
+import { revertReason } from "./lib/revert.js";
 
 const sendForbidden = !process.argv.includes("--no-send");
 const agentWallet = walletFor("BILLING_AGENT_PRIVATE_KEY");
@@ -10,7 +12,12 @@ const attacker = walletFor("APPROVER_PRIVATE_KEY").account.address;
 const vendorResolver = required(deployment.resolvers.vendor, "resolvers.vendor") as Address;
 const billingResolver = required(deployment.resolvers.billing, "resolvers.billing") as Address;
 const { vendor, billing } = deployment.names;
-const ENDPOINT = "https://payee-check.invalid/mcp";
+const ENDPOINT =
+  (await publicClient.getEnsText({
+    name: normalize(billing),
+    key: "agent-endpoint[mcp]",
+    universalResolverAddress: deployment.ens.universalResolver,
+  })) ?? "https://payee-check.invalid/mcp";
 
 type Case = { label: string; to: Address; data: Hex; allowed: boolean };
 const cases: Case[] = [
@@ -21,25 +28,7 @@ const cases: Case[] = [
   { label: `setAddress ${billing}`, to: billingResolver, data: setAddrCall(billing, attacker), allowed: false },
 ];
 
-async function simulate(c: Case): Promise<string | null> {
-  try {
-    await publicClient.call({ account: agent, to: c.to, data: c.data });
-    return null;
-  } catch (e) {
-    const raw = (e as BaseError).walk?.((x) => typeof (x as { data?: unknown }).data === "string") as
-      | { data?: Hex }
-      | undefined;
-    if (raw?.data && raw.data.length >= 10) {
-      try {
-        return decodeErrorResult({ abi: resolverAbi, data: raw.data }).errorName;
-      } catch {
-        return `unknown revert ${raw.data.slice(0, 10)}`;
-      }
-    }
-    if (e instanceof BaseError && e.walk((x) => x instanceof ContractFunctionRevertedError)) return "reverted";
-    return `call failed: ${(e as Error).message.split("\n")[0]}`;
-  }
-}
+const simulate = (c: Case) => revertReason(agent, c.to, c.data);
 
 async function main() {
   console.log(`billing agent ${agent}\n`);

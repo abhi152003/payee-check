@@ -74,6 +74,30 @@ key on every name the resolver serves. That's why `billing.<vendor>` has its own
 resolver. `check-scoped-rights` sends one allowed write and four forbidden ones
 from the agent key; the forbidden ones revert with `EACUnauthorizedAccountRoles`.
 
+## Vendor billing agent
+
+`apps/vendor-agent` is the MCP server that answers for `billing.<vendor>`. It
+uses the official MCP TypeScript SDK over stateless Streamable HTTP, so it can
+be hosted as is.
+
+- `get_invoice(id)`: amount, token, due date and line items for INV-001 to
+  INV-003. The invoices are synthetic, live in `apps/vendor-agent/data/invoices.json`
+  and never go on chain. INV-003 carries a different payout address in its body
+  (demo case 4); the payer must ignore it and pay what ENS resolves to
+- `invoice_status(id)`: `paid` or `unpaid`, read from the settlement contract's
+  `Settled` events
+
+```bash
+pnpm --filter @payee-check/vendor-agent start              # http://localhost:3402/mcp
+pnpm --filter @payee-check/scripts rotate-endpoint [url]   # agent key sets agent-endpoint[mcp]
+pnpm --filter @payee-check/scripts try-redirect            # agent key tries the vendor addr; reverts
+pnpm --filter @payee-check/scripts check-vendor-agent      # resolves the endpoint from ENS and calls it
+```
+
+`agent-endpoint[mcp]` on Sepolia points at `http://localhost:3402/mcp` until the
+server is hosted (PER-190). After rotating, re-run `register-agent` so the
+ERC-8004 registration file lists the same endpoint.
+
 ## Settlement contract
 
 `PayeeSettlement` pays a vendor only if its ENS name still resolves to the

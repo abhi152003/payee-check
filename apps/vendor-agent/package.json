@@ -9,7 +9,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@payee-check/config": "workspace:*",
-    "@payee-check/ens": "workspace:*"
+    "@payee-check/ens": "workspace:*",
+    "viem": "^2.58.8",
+    "zod": "^4.6.7"
   }
 }

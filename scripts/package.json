@@ -11,9 +11,13 @@
     "grant-roles": "tsx src/grant-roles.ts",
     "check-scoped-rights": "tsx src/check-scoped-rights.ts",
     "register-agent": "tsx src/register-agent.ts",
-    "check-agent": "tsx src/check-agent.ts"
+    "check-agent": "tsx src/check-agent.ts",
+    "rotate-endpoint": "tsx src/rotate-endpoint.ts",
+    "try-redirect": "tsx src/try-redirect.ts",
+    "check-vendor-agent": "tsx src/check-vendor-agent.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@payee-check/config": "workspace:*",
     "@payee-check/ens": "workspace:*",
     "viem": "^2.58.8"

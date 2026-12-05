@@ -27,7 +27,7 @@ describe("Sepolia", { timeout: 60_000 }, () => {
 
   it("resolves the billing agent and its ENSIP-25 record", async () => {
     const a = await resolveAgent(ctx, billing, [claim, { ...claim, agentId: 1n }]);
-    expect(a.mcpEndpoint).toMatch(/^https:\/\//);
+    expect(a.mcpEndpoint).toMatch(/^https?:\/\//);
     expect(a.context).toMatch(/Billing agent/);
     expect(a.registrations.map((r) => r.attested)).toEqual([true, false]);
   });

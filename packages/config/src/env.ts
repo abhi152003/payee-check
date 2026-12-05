@@ -13,6 +13,7 @@ export const envSchema = z.object({
   PAYER_PRIVATE_KEY: privateKey.optional(),
   APPROVER_PRIVATE_KEY: privateKey.optional(),
   ETHERSCAN_API_KEY: z.string().optional(),
+  VENDOR_AGENT_PORT: z.coerce.number().int().positive().default(3402),
 });
 
 export type Env = z.infer<typeof envSchema>;
