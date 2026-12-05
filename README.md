@@ -98,6 +98,34 @@ pnpm --filter @payee-check/scripts check-vendor-agent      # resolves the endpoi
 server is hosted (PER-190). After rotating, re-run `register-agent` so the
 ERC-8004 registration file lists the same endpoint.
 
+## Payer agent
+
+`apps/payer-agent` pays an invoice from a billing agent's ENS name. The payout
+address always comes from ENS, never from the invoice.
+
+```bash
+pnpm --filter @payee-check/scripts fund-payer                                    # treasurer tops the payer up to 20 USDC and 0.02 ETH
+pnpm --filter @payee-check/payer-agent pay billing.payeecheck-vendor.eth INV-001 # prints the approval, asks y/N
+pnpm --filter @payee-check/payer-agent pay billing.payeecheck-vendor.eth INV-003 --dry-run
+```
+
+Options: `--yes` skips the prompt, `--dry-run` stops before signing,
+`--expiry-minutes N` sets the approval expiry (default 60). It needs
+`PAYER_PRIVATE_KEY` and `APPROVER_PRIVATE_KEY` in `.env`, and the vendor agent
+running at the endpoint ENS points to.
+
+INV-001 settled on Sepolia:
+[0xb857f1b9…](https://sepolia.etherscan.io/tx/0xb857f1b91114ece367fd99c64179b77ce39b47ebfe2cb4de5444348cc0c5f1f7).
+
+Refusals print a code and a reason, for example:
+
+```
+Refused [ALREADY_PAID]: INV-001 is already settled by 0x14f2…1D3c
+Refused [INVOICE_NOT_FOUND]: No invoice INV-404. Known invoices: INV-001, INV-002, INV-003
+Refused [NOT_A_BILLING_NAME]: payeecheck-vendor.eth is not a billing agent name; ...
+Refused [ENS_RECORD]: nobody.payeecheck-vendor.eth: "agent-context" is not set
+```
+
 ## Settlement contract
 
 `PayeeSettlement` pays a vendor only if its ENS name still resolves to the

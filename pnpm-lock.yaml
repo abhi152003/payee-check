@@ -190,12 +190,21 @@ importers:
 
   apps/payer-agent:
     dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(zod@4.6.7)
       '@payee-check/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@payee-check/ens':
         specifier: workspace:*
         version: link:../../packages/ens
+      viem:
+        specifier: ^2.58.8
+        version: 2.58.8(typescript@7.0.2)(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   apps/vendor-agent:
     dependencies:

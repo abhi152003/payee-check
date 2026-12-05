@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
+    "pay": "tsx src/index.ts pay",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@payee-check/config": "workspace:*",
-    "@payee-check/ens": "workspace:*"
+    "@payee-check/ens": "workspace:*",
+    "viem": "^2.58.8",
+    "zod": "^4.6.7"
   }
 }

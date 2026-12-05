@@ -19,7 +19,7 @@ const status: StatusReader = async (key) =>
             payer: "0x14f2fe6f93dD13E3dcd64F31B052c727ecEd1D3c",
             recipient: "0x5bc6f16Ca189D3C8d3Fbaf367611fB04a0B7b309",
             token: deployment.tokens.usdc!,
-            amount: "37500000",
+            amount: "375000",
             txHash: `0x${"ab".repeat(32)}`,
             blockNumber: "1",
           },
@@ -59,8 +59,8 @@ describe("vendor MCP server", () => {
       id: "INV-001",
       vendor: deployment.names.vendor,
       issuer: deployment.names.billing,
-      amount: "250",
-      amountBaseUnits: "250000000",
+      amount: "2.5",
+      amountBaseUnits: "2500000",
       token: { symbol: "USDC", address: deployment.tokens.usdc, decimals: 6 },
       settlement: { address: deployment.contracts.settlement },
       agent: { agentId: deployment.erc8004.agentId },
@@ -68,7 +68,7 @@ describe("vendor MCP server", () => {
   });
 
   it("matches ids case-insensitively", async () => {
-    expect((await call("get_invoice", "inv-002")).structuredContent?.amount).toBe("37.5");
+    expect((await call("get_invoice", "inv-002")).structuredContent?.amount).toBe("0.375");
   });
 
   it("passes INV-003's payTo through untouched for the payer to ignore", async () => {

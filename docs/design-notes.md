@@ -114,6 +114,7 @@ are written to `deployments/<chain>.json` as they land.
   never undoes a rotation.
 - `check-vendor-agent` resolves the endpoint through ENS, then calls both
   MCP tools for every invoice.
+- `fund-payer` tops the payer up from the treasurer.
 
 ## Vendor agent (`apps/vendor-agent`)
 
@@ -132,6 +133,46 @@ are written to `deployments/<chain>.json` as they land.
   `contracts.settlementFromBlock` and reads in 50,000-block chunks to stay
   within public RPC limits.
 - Port: `VENDOR_AGENT_PORT`, default 3402.
+
+## Payer agent (`apps/payer-agent`)
+
+The flow is split so the web app (PER-189) can show the approval between the
+two halves.
+
+`prepare()` signs nothing and sends nothing:
+
+1. Refuses a name with fewer than three labels; the vendor is the parent name.
+2. `resolveAgent` reads `agent-endpoint[mcp]`, then `get_invoice` is called
+   over MCP. The response is untrusted and is validated with zod.
+3. `verifyAgent` runs on the ERC-8004 claim the invoice gives. The claim
+   itself can't be forged into a pass, because the ENSIP-25 record must be
+   set on the billing name and the registration file must name it back.
+   Nothing else in the invoice is used before this passes.
+4. The invoice's `vendor` must equal the parent name and its token must be on
+   the payer's chain.
+5. `resolveVendor` gives the recipient. An invoice `payTo` that differs is
+   reported as a conflict and ignored. An invoice `settlement` address is also
+   ignored; the payer always uses the one in `deployments/<chain>.json`.
+6. The token must be in the vendor's `payment-preference` (any token is
+   allowed if the record is unset), and `pickPayment` checks the payer's
+   balance covers the amount.
+7. `invoiceId` is recomputed locally as `keccak256(id)`, and `s_paid` is
+   checked.
+8. The EIP-712 approval is built with `vendorName = dnsEncode(vendor)`.
+
+`submit()`:
+
+1. The approver signs the typed data (local key in CLI mode).
+2. If `s_approverOf(payer)` isn't the approver, the payer calls
+   `setApprover`.
+3. If the allowance is short, the payer approves the exact amount.
+4. `settle` is simulated first, so a contract revert comes back as its named
+   error (`PayeeSettlement__AddressChanged` and so on) rather than a failed
+   transaction.
+
+Dependencies are injected into `prepare()`, so the refusal paths are unit
+tested without a chain. `fund-payer` in `scripts` is re-runnable and only
+sends the difference to the 20 USDC / 0.02 ETH target.
 
 ## ENS library (`packages/ens`)
 

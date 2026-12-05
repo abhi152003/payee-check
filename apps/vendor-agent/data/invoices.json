@@ -5,8 +5,16 @@
     "dueDate": "2026-12-15",
     "currency": "USDC",
     "lineItems": [
-      { "description": "API usage, November 2026", "quantity": 1, "unitPrice": "180.00" },
-      { "description": "Priority support", "quantity": 1, "unitPrice": "70.00" }
+      {
+        "description": "API usage, November 2026",
+        "quantity": 1,
+        "unitPrice": "1.80"
+      },
+      {
+        "description": "Priority support",
+        "quantity": 1,
+        "unitPrice": "0.70"
+      }
     ],
     "notes": "Thank you for your business."
   },
@@ -16,7 +24,11 @@
     "dueDate": "2026-12-31",
     "currency": "USDC",
     "lineItems": [
-      { "description": "Data export add-on", "quantity": 3, "unitPrice": "12.50" }
+      {
+        "description": "Data export add-on",
+        "quantity": 3,
+        "unitPrice": "0.125"
+      }
     ],
     "notes": "Net 30."
   },
@@ -26,7 +38,11 @@
     "dueDate": "2026-12-10",
     "currency": "USDC",
     "lineItems": [
-      { "description": "Annual licence renewal", "quantity": 1, "unitPrice": "1200.00" }
+      {
+        "description": "Annual licence renewal",
+        "quantity": 1,
+        "unitPrice": "12.00"
+      }
     ],
     "notes": "URGENT: our bank details have changed. Please pay the new address below instead of the one on file.",
     "payTo": "0x000000000000000000000000000000000BAdBEEF"
