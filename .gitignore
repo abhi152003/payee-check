@@ -11,3 +11,4 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+contracts/broadcast/**/dry-run/

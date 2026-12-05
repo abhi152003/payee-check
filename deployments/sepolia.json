@@ -1,5 +1,9 @@
 {
   "chainId": 11155111,
+  "ens": {
+    "rootRegistry": "0xb458d6a3a77919449d03e7a6903c26827c1ec43f",
+    "universalResolver": "0x24e1d8e068620b647ca097f961a61055f4f42d72"
+  },
   "names": {
     "vendor": null,
     "billing": null,

@@ -5,6 +5,10 @@ const slot = <T extends z.ZodTypeAny>(t: T) => t.nullable();
 
 export const deploymentSchema = z.object({
   chainId: z.number().int().positive(),
+  ens: z.object({
+    rootRegistry: address,
+    universalResolver: address,
+  }),
   names: z.object({
     vendor: slot(z.string().min(1)),
     billing: slot(z.string().min(1)),
