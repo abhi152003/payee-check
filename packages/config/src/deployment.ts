@@ -1,22 +1,37 @@
 import { z } from "zod";
 
-const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/, "not an address");
+const address = z
+  .string()
+  .regex(/^0x[0-9a-fA-F]{40}$/, "not an address")
+  .transform((v) => v as `0x${string}`);
 const slot = <T extends z.ZodTypeAny>(t: T) => t.nullable();
 
 export const deploymentSchema = z.object({
   chainId: z.number().int().positive(),
+  // ENSv2 protocol contracts, from docs.ens.domains/learn/deployments
   ens: z.object({
     rootRegistry: address,
     universalResolver: address,
+    ethRegistry: address,
+    ethRegistrar: address,
+    verifiableFactory: address,
+    permissionedResolverImpl: address,
+    userRegistryImpl: address,
+    registrationToken: address,
   }),
   names: z.object({
-    vendor: slot(z.string().min(1)),
-    billing: slot(z.string().min(1)),
-    payer: slot(z.string().min(1)),
+    vendor: z.string().min(1),
+    billing: z.string().min(1),
+    payer: z.string().min(1),
   }),
+  // Filled in by scripts/setup-names
   resolvers: z.object({
     vendor: slot(address),
     billing: slot(address),
+    payer: slot(address),
+  }),
+  registries: z.object({
+    vendor: slot(address),
   }),
   erc8004: z.object({
     registry: slot(address),

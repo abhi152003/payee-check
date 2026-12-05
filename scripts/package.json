@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "demo": "tsx src/demo.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "setup-names": "tsx src/setup-names.ts",
+    "check-names": "tsx src/check-names.ts"
   },
   "dependencies": {
     "@payee-check/config": "workspace:*",
-    "@payee-check/ens": "workspace:*"
+    "@payee-check/ens": "workspace:*",
+    "viem": "^2.58.8"
   }
 }

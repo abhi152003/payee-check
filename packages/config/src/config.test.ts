@@ -26,6 +26,11 @@ describe("env", () => {
     expect(() => requireEnv(env, "SEPOLIA_RPC_URL")).toThrow(/SEPOLIA_RPC_URL/);
   });
 
+  it("adds a missing 0x to a private key", () => {
+    const env = parseEnv({ PAYER_PRIVATE_KEY: "ab".repeat(32) });
+    expect(env.PAYER_PRIVATE_KEY).toBe(`0x${"ab".repeat(32)}`);
+  });
+
   it("rejects a bad private key", () => {
     expect(() => parseEnv({ PAYER_PRIVATE_KEY: "0xabc" })).toThrow();
   });

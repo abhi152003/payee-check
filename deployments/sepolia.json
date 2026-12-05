@@ -2,16 +2,26 @@
   "chainId": 11155111,
   "ens": {
     "rootRegistry": "0xb458d6a3a77919449d03e7a6903c26827c1ec43f",
-    "universalResolver": "0x24e1d8e068620b647ca097f961a61055f4f42d72"
+    "universalResolver": "0x24e1d8e068620b647ca097f961a61055f4f42d72",
+    "ethRegistry": "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+    "ethRegistrar": "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+    "verifiableFactory": "0xda70306c98e97ece36f997a21368e53298572991",
+    "permissionedResolverImpl": "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+    "userRegistryImpl": "0x9bd8a88719068d09ecee662f36c0e3856708366a",
+    "registrationToken": "0x240b0316df57887dbbe58b586508b19e633a14aa"
   },
   "names": {
-    "vendor": null,
-    "billing": null,
-    "payer": null
+    "vendor": "payeecheck-vendor.eth",
+    "billing": "billing.payeecheck-vendor.eth",
+    "payer": "payeecheck-payer.eth"
   },
   "resolvers": {
-    "vendor": null,
-    "billing": null
+    "vendor": "0xeef521A77890af6fa667d5005564b2cb9D7Ef4bB",
+    "billing": "0x6F5d6Fc15464F81a5e2B25595Db977aE77f55E89",
+    "payer": "0xecabd0E8AD3D79945A7beD77E59d31AAA2fCD653"
+  },
+  "registries": {
+    "vendor": "0x97764A91A7C7B70B416947AC217243C4021e8534"
   },
   "erc8004": {
     "registry": null,

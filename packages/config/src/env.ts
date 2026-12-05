@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-const privateKey = z.string().regex(/^0x[0-9a-fA-F]{64}$/, "not a private key");
+// Wallet exports often drop the 0x prefix; accept both and normalise.
+const privateKey = z.preprocess(
+  (v) => (typeof v === "string" && /^[0-9a-fA-F]{64}$/.test(v) ? `0x${v}` : v),
+  z.string().regex(/^0x[0-9a-fA-F]{64}$/, "not a private key"),
+);
 
 export const envSchema = z.object({
   CHAIN: z.string().default("sepolia"),
