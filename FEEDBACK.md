@@ -10,7 +10,7 @@ go straight to an address read from ENS.
 - SwapRouter02 `exactOutputSingle` on Sepolia
   (`0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E`)
 - QuoterV2 `quoteExactOutputSingle` (`0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3`)
-- v3 factory `getPool` to find which fee tiers exist for WETH/USDC
+- `QuoterV2` across all four fee tiers in parallel to find which pools exist for WETH/USDC (we never called the v3 factory directly)
 - Working payment:
   [0x268a6b8d…](https://sepolia.etherscan.io/tx/0x268a6b8d11d719cc04c6b12bf9bc18a326ffdeb68f049157e71a54ba9415d5d3)
 
